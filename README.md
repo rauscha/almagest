@@ -17,7 +17,7 @@ The name comes from Ptolemy's star catalog. The same Ptolemy also wrote the *Har
 - **Progressions to follow.** Tap **Progressions** on the chart to load one of nine classics, from ii–V–I to Pachelbel's Canon, each listed with its numerals. It's drawn as a constellation to trace, with the next move lit and the step you're on marked. The chart says when you step off the path and when you finish. Each step plays with its usual color, so ii–V–I comes out as Dm7, G7, Cmaj7.
 - **MIDI out.** Plug a synth into the phone's USB-C port and play it from the circle. A shared note holds on the synth too, and the app can go silent while it plays.
 - **Keyboard.** Tab to a chord, then hold Space or Enter to play it.
-- **Gestures.** Slide from a held chord onto one of its stars to play it. Swipe in or out for the relative minor or major. Long-press to reveal the secondary dominant that leads to the chord. Drag from the hub onto any chord to make it the key.
+- **Gestures.** Slide from a held chord onto one of its stars to play it. Swipe in or out for the relative minor or major. Long-press to reveal the secondary dominant that leads to the chord. Turn the handle on the rim to change key, or the one on the hub for a minor key.
 - **Readable without color.** Every state reads in grayscale: size and brightness, rings, line styles and shading carry the meaning. Color is only flavor.
 - **Works offline.** It's a progressive web app made for a phone held sideways. Once installed, it opens and plays with no connection.
 

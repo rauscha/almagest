@@ -8,14 +8,14 @@ export type Gesture =
   | { kind: "pressed"; ref: ChordRef; pointer: number; r: number; theta: number }
   | { kind: "released"; pointer: number }
   | { kind: "canceled"; pointer: number }
-  | { kind: "headGrabbed"; pointer: number; r: number; theta: number; fromHub: boolean }
+  | { kind: "headGrabbed"; pointer: number; r: number; theta: number; mode: Mode }
   | { kind: "moved"; pointer: number; r: number; theta: number; ring: Ring; ref: ChordRef | null };
 
 export function readTouch(touch: Touch): Gesture | null {
   switch (touch.phase) {
     case "down":
-      // The rim head lies outside every chord; the hub lies inside them all.
-      if (touch.head) return { kind: "headGrabbed", pointer: touch.pointer, r: touch.r, theta: touch.theta, fromHub: touch.ring === "dim" };
+      // A key handle: the one on the rim is major, the one on the hub is minor.
+      if (touch.head) return { kind: "headGrabbed", pointer: touch.pointer, r: touch.r, theta: touch.theta, mode: touch.head };
       return touch.ref ? { kind: "pressed", ref: touch.ref, pointer: touch.pointer, r: touch.r, theta: touch.theta } : null;
     case "up":
       return { kind: "released", pointer: touch.pointer };
@@ -47,9 +47,6 @@ export function columnAt(current: number, theta: number): number {
   const off = mod(theta - current * DEGREES + 180, 360) - 180;
   return Math.abs(off) <= DEGREES / 2 + STICK ? current : mod(Math.round(theta / DEGREES), 12);
 }
-
-/** How far in the finger is picks the mode: the outer ring is major, anywhere further in is minor. */
-export const modeAt = (ring: Ring): Mode => (ring === "maj" ? "major" : "minor");
 
 /** docs/GESTURES.md: a swipe is judged once the finger has moved this far from where it landed. */
 export const SWIPE_COMMIT = 24;

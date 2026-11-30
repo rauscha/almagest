@@ -145,12 +145,17 @@ function shapeNow(s: State): TendView["readout"]["shape"] {
   return { numerals: last.numerals, name: last.name, where: last.where };
 }
 
+/** A numeral's scale degree, 1 to 7, whatever its case or marks. */
+const DEGREE: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7 };
+const degreeOf = (numeral: string) => DEGREE[numeral.replace(/[^iv]/gi, "").toUpperCase()] ?? 8;
+
 function keyAndHealth(s: State) {
   const k = s.key;
+  const own = circleChords(k).filter((c) => c.inKey).sort((a, b) => degreeOf(a.numeral) - degreeOf(b.numeral));
   const cur = s.history[s.history.length - 1]?.voiced;
   const prev = s.history[s.history.length - 2]?.voiced;
   return {
-    key: { name: k.mode === "major" ? majorName(k.col, k) : minorName(k.col, k).replace(/m$/, ""), mode: k.mode },
+    key: { name: k.mode === "major" ? majorName(k.col, k) : minorName(k.col, k).replace(/m$/, ""), mode: k.mode, chords: own.map((c) => c.name) },
     moved: s.current && cur && prev ? movement(prev.upper, cur.upper) : null,
     audioOk: s.audioOk,
     sounding: !!(s.current && s.sounding),

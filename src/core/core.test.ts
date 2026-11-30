@@ -484,27 +484,29 @@ describe("what the ribbon shows is what was sent", () => {
   });
 });
 
-describe("dragging the home head", () => {
-  const head = (phase: "down" | "move" | "up" | "cancel", theta: number, ring: "maj" | "min" | "dim" = "maj", pointer = 7, r = 212): Intent => ({
-    type: "touch", phase, pointer, ref: null, head: phase === "down", r, theta, ring, time: 0,
+describe("the key handles", () => {
+  // The rim handle is major and the hub handle is minor. `on` is the handle a finger lands on.
+  const head = (phase: "down" | "move" | "up" | "cancel", theta: number, on: "major" | "minor" = "major", pointer = 7, r = on === "major" ? 212 : 47): Intent => ({
+    type: "touch", phase, pointer, ref: null, head: phase === "down" ? on : undefined, r, theta, time: 0,
   });
   const key = (r: ReturnType<typeof rig>) => r.core.state.get().key;
-  const grab = (r: ReturnType<typeof rig>, theta = 0) => r.core.send(head("down", theta));
+  const grab = (r: ReturnType<typeof rig>, theta = 0, on: "major" | "minor" = "major") => r.core.send(head("down", theta, on));
 
-  it("the hub is the dial: drag from the center onto a chord and that chord becomes the key", () => {
+  it("turning the hub handle picks a minor key, and turning the rim handle picks a major one", () => {
     const r = rig();
-    r.core.send(head("down", 0, "dim", 7, 0)); // on the hub
-    r.core.send(head("move", 40, "dim", 7, 30)); // still in the middle: nothing yet, however it wobbles
-    expect(key(r)).toEqual({ col: 0, mode: "major" });
-    r.core.send(head("move", 30, "min", 7, 120)); // onto Em
+    grab(r, 0, "minor");
+    r.core.send(head("move", 30, "minor")); // around to E minor
     expect(key(r)).toEqual({ col: 1, mode: "minor" });
-    r.core.send(head("move", 30, "maj", 7, 180)); // out to G
-    expect(key(r)).toEqual({ col: 1, mode: "major" });
-    r.core.send(head("up", 30, "maj", 7, 180));
+    expect(r.core.views.circle.get().key.name).toBe("E");
+    r.core.send(head("up", 30, "minor"));
+    grab(r, 30);
+    r.core.send(head("move", 60)); // the rim handle, around to D major
+    expect(key(r)).toEqual({ col: 2, mode: "major" });
+    r.core.send(head("up", 60));
     expect(r.sent).toEqual([]);
     expect(r.core.state.get().headDrag).toBeNull();
   });
-  it("touching it plays nothing, moves nothing, and lifting it does nothing", () => {
+  it("touching the handle of the mode in force plays nothing, moves nothing, and lifting it does nothing", () => {
     const r = rig();
     grab(r);
     r.core.send(head("up", 0));
@@ -512,15 +514,24 @@ describe("dragging the home head", () => {
     expect(key(r)).toEqual({ col: 0, mode: "major" });
     expect(r.core.state.get().headDrag).toBeNull();
   });
-  it("a shaky finger isn't a drag, so a minor key survives a touch on the rim", () => {
+  it("a tap on the other handle changes the mode once the finger lifts, and the lit region stays", () => {
     const r = rig();
+    grab(r, 0, "minor");
+    expect(key(r)).toEqual({ col: 0, mode: "major" }); // not until it lifts or turns
+    r.core.send(head("move", 2, "minor")); // a shaky finger isn't a drag
+    r.core.send(head("up", 2, "minor"));
+    expect(key(r)).toEqual({ col: 0, mode: "minor" });
+    expect(r.core.views.circle.get().key.name).toBe("A");
     grab(r);
-    r.core.send(head("move", 0, "min", 7, 100)); // into minor
-    r.core.send(head("up", 0, "min"));
-    expect(key(r).mode).toBe("minor");
-    grab(r);
-    r.core.send(head("move", 2, "maj")); // a wobble of about 7 units, out on the rim
-    expect(key(r).mode).toBe("minor");
+    r.core.send(head("up", 0));
+    expect(key(r)).toEqual({ col: 0, mode: "major" });
+    expect(r.sent).toEqual([]);
+  });
+  it("a canceled touch on the other handle changes nothing", () => {
+    const r = rig();
+    grab(r, 0, "minor");
+    r.core.send(head("cancel", 0, "minor"));
+    expect(key(r)).toEqual({ col: 0, mode: "major" });
   });
   it("following the finger around moves the key by column", () => {
     const r = rig();
@@ -532,17 +543,15 @@ describe("dragging the home head", () => {
     r.core.send(head("move", 180));
     expect(key(r)).toEqual({ col: 6, mode: "major" });
   });
-  it("how far in the finger is picks the mode, and the column stays", () => {
+  it("how far in or out the finger strays doesn't change the mode", () => {
     const r = rig();
     grab(r);
-    r.core.send(head("move", 0, "min", 7, 120));
-    expect(key(r)).toEqual({ col: 0, mode: "minor" });
-    expect(r.core.views.circle.get().key.name).toBe("A");
-    expect(r.core.views.circle.get().key.mode).toBe("minor");
-    r.core.send(head("move", 0, "maj", 7, 180));
-    expect(key(r)).toEqual({ col: 0, mode: "major" });
-    r.core.send(head("move", 0, "dim", 7, 40)); // the hub counts as inside too
-    expect(key(r).mode).toBe("minor");
+    r.core.send(head("move", 30, "major", 7, 120)); // the rim handle, dragged in over the minor ring
+    expect(key(r)).toEqual({ col: 1, mode: "major" });
+    r.core.send(head("up", 30));
+    grab(r, 30, "minor");
+    r.core.send(head("move", 60, "minor", 7, 190)); // the hub handle, dragged out over the major ring
+    expect(key(r)).toEqual({ col: 2, mode: "minor" });
   });
   it("won't flicker on the line between two columns", () => {
     const r = rig();
@@ -602,13 +611,13 @@ describe("dragging the home head", () => {
   it("another finger's movement doesn't move the key", () => {
     const r = rig();
     grab(r);
-    r.core.send(head("move", 90, "maj", 99));
+    r.core.send(head("move", 90, "major", 99));
     expect(key(r).col).toBe(0);
   });
   it("a second finger can't take the head away", () => {
     const r = rig();
     grab(r);
-    r.core.send(head("down", 0, "maj", 8));
+    r.core.send(head("down", 0, "major", 8));
     expect(r.core.state.get().headDrag?.pointer).toBe(7);
   });
   it("going away ends a drag", () => {
@@ -627,6 +636,7 @@ describe("dragging the home head", () => {
     expect(saved).toEqual([]);
     core.send(head("move", 120));
     expect(saved).toEqual([{ col: 4, mode: "major" }]);
+    expect(core.views.readout.get().key.chords).toEqual(["E", "F♯m", "G♯m", "A", "B", "C♯m", "D♯°"]);
   });
   it("a diminished chord already played stays itself when the key moves", () => {
     const r = rig();

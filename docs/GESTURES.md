@@ -14,7 +14,7 @@ The timings live in `src/core/gestures.ts`, a pure state machine in the core. A 
 | **Long press**, 450 ms | A chord | Also lights its secondary dominant, a fifth above, marked "leads here". Sliding onto it plays it as a 7th. |
 | **Swipe in** | A major chord | Its relative minor. |
 | **Swipe out** | A minor chord | Its relative major. |
-| **Drag from the hub** | The center of the circle | The key dial. Drag onto any chord and it becomes the key: onto Em for E minor, onto G for G major. Nothing changes while the finger stays in the middle. |
+| **Turn a key handle** | The handle on the rim (major keys) or the one on the hub (minor keys) | Drag it around the circle and the lit region follows: the key changes by column, and the handle grabbed sets the mode. A tap on the hollow handle changes the mode and leaves the region where it is (C major to A minor). Nothing plays. The hub itself only names the key. |
 | **Tap a pad** | The pads | Turns it on for this chord and every chord after, until it's tapped off. |
 | **Tap the pad a shape added** | The pads, on a chord of a loaded shape | Takes that 7th or add9 off this step of the shape, and every other chord stays as it was. A second tap puts it back. Choosing the shape again starts it over. |
 | **Tap Auto 7ths** | Beside Alter chord | Every chord takes its own 7th until it's tapped off: Cmaj7, Dm7, G7 in C. Chords outside the key take one too (E7, Fm7). A 7th or 9th pad you tap replaces it. |

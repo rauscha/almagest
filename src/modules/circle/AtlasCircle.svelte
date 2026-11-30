@@ -151,7 +151,23 @@
   const spokes = [...Array(12).keys()].map((c) => [pol(RING.min.i, c * 30 + 15), pol(RING.maj.o, c * 30 + 15)]);
   const dimSpokes = $derived([-15, 15].map((a) => [pol(RING.dim.i, homeDeg + a), pol(RING.dim.o, homeDeg + a)]));
   const ticks = [...Array(60).keys()].map((t) => ({ a: t * 6, major: t % 5 === 0 }));
-  const pointer = $derived([pol(RING.dim.i - 0.5, homeDeg), pol(HUB - 6, homeDeg + 7), pol(HUB - 6, homeDeg - 7)]);
+  /**
+   * The two key handles, drawn at the top and turned with the key. The one standing on the rim is major and
+   * the one hanging inside the hub's rim is minor, matching the two rings. The rim handle is kept low, and
+   * the corner legend high, so that in F, G and B♭ it stays clear of what's in the chart's corners. Each is a tab between two radii
+   * (the first is its wide edge), a pair of chevrons, and a touch area larger than the drawing.
+   */
+  const sector = (a: number, b: number, half: number, taper = 1) =>
+    `M${xy(pol(a, -half))}A${a} ${a} 0 0 1 ${xy(pol(a, half))}L${xy(pol(b, half * taper))}A${b} ${b} 0 0 0 ${xy(pol(b, -half * taper))}Z`;
+  function handle(mode: "major" | "minor", a: number, b: number, half: number, hit: [number, number, number]) {
+    const mid = (a + b) / 2, c = half * 0.42, w = half * 0.2;
+    const chev = (s: number) => `M${xy(pol(mid + 2.6, s * c))}L${xy(pol(mid, s * (c + w)))}L${xy(pol(mid - 2.6, s * c))}`;
+    return { mode, tab: sector(a, b, half, 0.86), chev: chev(-1) + chev(1), hit: sector(...hit) };
+  }
+  const HANDLES = [
+    handle("major", RING.maj.o, RING.maj.o + 10, 5.2, [194, 222, 11]),
+    handle("minor", RING.dim.i + 1, HUB - 5, 17, [60, 30, 24]),
+  ];
   // Keyboard presses use the same press/release path as a finger, including sustain and ring time.
   const keyboardPointer = -1;
   let keyHeld = false;
@@ -328,26 +344,16 @@
     <circle class="ring" cx={x} cy={y + 1.5} r={big} />
   {/if}
 
-  <!-- While the key is dragged: the line between major (outside) and minor (inside). -->
-  {#if $view.moving}
-    <circle class="mode-line" r={RING.maj.i} />
-    <text class="mode-word" x="0" y={-RING.maj.i - 5}>major</text>
-    <text class="mode-word" x="0" y={-RING.maj.i + 13}>minor</text>
-  {/if}
-
-  <!-- The hub is the key dial: drag from it onto a chord. -->
+  <!-- The hub names the key. The key is set by the two handles: the rim's for major, the hub's for minor. -->
   <g class="dial">
-    <circle class="hub" data-head r={HUB} />
+    <circle class="hub" r={HUB} />
     {#each ticks as t (t.a)}
       {@const [x1, y1] = pol(HUB - (t.major ? 6 : 3), t.a)}
       {@const [x2, y2] = pol(HUB - 0.5, t.a)}
       <line class="tick" class:major={t.major} {x1} {y1} {x2} {y2} />
     {/each}
-    <path class="pointer" d={`M${xy(pointer[0])}L${xy(pointer[1])}L${xy(pointer[2])}Z`} />
-    <text class="dial-cap" x="0" y="-18">KEY</text>
-    <text class="dial-key" x="0" y="12">{$view.key.name}</text>
-    <text class="dial-mode" x="0" y="26">{$view.key.mode}</text>
-    <text class="dial-hint" x="0" y="38">drag</text>
+    <text class="dial-key" x="0" y="11">{$view.key.name}</text>
+    <text class="dial-mode" x="0" y="27">{$view.key.mode}</text>
   </g>
 
   <!-- What's loaded, in the open corner, and how to put it away. -->
@@ -360,7 +366,7 @@
         <text class="loaded-numerals" x="-216" y="-203" style:font-size="{cornerSize}px"
           >{#each loaded.steps as st, i (i)}<tspan class:past={i < loaded.played} class:next={i === loaded.played} dy={i && loaded.steps[i - 1].top ? cornerSize * 0.38 : 0}><tspan class="dash">{i ? "–" : ""}</tspan>{st.numeral}</tspan
             >{#if st.top}<tspan class="sup" class:past={i < loaded.played} class:next={i === loaded.played} dy={-cornerSize * 0.38} font-size={cornerSize * 0.62}>{st.top}</tspan>{/if}{/each}</text>
-        <text class="loaded-name" x="-216" y="-189">{loaded.name}<tspan class="loaded-change">{"\u00a0· change"}</tspan></text>
+        <text class="loaded-name" x="-216" y="-190.5">{loaded.name}<tspan class="loaded-change">{"\u00a0· change"}</tspan></text>
       </g>
       <text class="loaded-name" class:said={loaded.done || loaded.off} x="-216" y="-176" data-progress={loaded.done ? "done" : loaded.off ? "off" : loaded.played}
         >{loaded.done ? "Complete · again from ①" : loaded.off ? "Off the path · back to ①" : loaded.played === 0 ? "Start at ① · " + loaded.steps[0].name : "in " + loaded.where}</text>
@@ -388,15 +394,15 @@
   <!-- The legends sit in the corners, beside what they explain. -->
   {#if stars.length}
     <g class="legend">
-      <text class="cap end" x="214" y="-200">LIKELY NEXT</text>
+      <text class="cap end" x="215" y="-208">LIKELY NEXT</text>
       {#each SCALE as p, i (p)}
-        {@const x = 128 + [0, 21, 39, 54][i]}
-        <circle class="star next" cx={x} cy="-184" r={starR(p)} style={`fill: ${starFill(p)}`} />
-        <text class="small" x={x} y="-164">{Math.round(p * 100)}</text>
+        {@const x = 140 + [0, 19, 35, 48][i]}
+        <circle class="star next" cx={x} cy="-192" r={starR(p)} style={`fill: ${starFill(p)}`} />
+        <text class="small" x={x} y="-172">{Math.round(p * 100)}</text>
       {/each}
-      <text class="small" x="196" y="-164">%</text>
-      <circle class="ring" cx="205" cy="-184" r="7" />
-      <text class="small" x="205" y="-151">now</text>
+      <text class="small" x="197" y="-172">%</text>
+      <circle class="ring" cx="208" cy="-192" r="7" />
+      <text class="small" x="208" y="-159">now</text>
     </g>
   {/if}
   <g class="legend">
@@ -406,6 +412,17 @@
     <text class="small left" x="-192" y="186">away</text>
     <line class="slit" x1="-216" y1="198" x2="-198" y2="198" stroke-dasharray={DASH.dominant} />
     <text class="small left" x="-192" y="201">tension</text>
+  </g>
+
+  <!-- The key handles come after everything in the corners, so that in F and G a touch on one reaches it. -->
+  <g class="handles" transform={`rotate(${homeDeg})`}>
+    {#each HANDLES as h (h.mode)}
+      <g class="handle" class:on={$view.key.mode === h.mode}>
+        <path class="handle-tab" d={h.tab} />
+        <path class="handle-chev" d={h.chev} />
+        <path class="handle-hit" data-head={h.mode} role="button" aria-label={`${h.mode === "major" ? "Major" : "Minor"} keys: drag around the circle to change key`} d={h.hit} />
+      </g>
+    {/each}
   </g>
 
   <!-- Sustain, in the corner under the right thumb. It acts on touch, like the pads. -->
@@ -479,17 +496,18 @@
   .leads { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
   .leads-word { font: 500 8px var(--font-caps); letter-spacing: 0.12em; fill: var(--lamp); }
   .ring-outer { fill: none; stroke: var(--faint); stroke-width: 1; pointer-events: none; }
-  .mode-line { fill: none; stroke: var(--ink); stroke-width: 1; pointer-events: none; }
-  .mode-word { font: 400 11px var(--font-text); fill: var(--ink-3); stroke: var(--ground); }
   .hub { fill: var(--hub); stroke: var(--rule-2); stroke-width: 1; pointer-events: all; }
   .tick { stroke: var(--rule-2); stroke-width: 1; pointer-events: none; }
   .tick.major { stroke: var(--faint); }
-  .pointer { fill: var(--ink); pointer-events: none; }
+  /* A key handle. Solid is the mode in force; hollow is the other one, there to be grabbed. */
+  .handle-tab { fill: var(--hub); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
+  .handle-chev { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .handle.on .handle-tab { fill: var(--ink); }
+  .handle.on .handle-chev { stroke: var(--ground); }
+  .handle-hit { fill: transparent; stroke: none; pointer-events: all; cursor: grab; touch-action: none; }
   .dial text { stroke: var(--hub); }
-  .dial-cap { font: 500 9px var(--font-caps); letter-spacing: 0.14em; fill: var(--lamp); }
-  .dial-key { font: italic 300 34px var(--font-serif); fill: var(--ink); }
-  .dial-mode { font: italic 400 12px var(--font-serif); fill: var(--ink-2); }
-  .dial-hint { font: 400 11px var(--font-text); letter-spacing: 0.04em; fill: var(--ink-3); }
+  .dial-key { font: italic 300 36px var(--font-serif); fill: var(--ink); }
+  .dial-mode { font: italic 400 12.5px var(--font-serif); fill: var(--ink-2); }
   .legend text { stroke: var(--ground); }
   .cap { font: 500 9px var(--font-caps); letter-spacing: 0.14em; fill: var(--lamp); }
   .small { font: 400 11px var(--font-text); fill: var(--ink-3); }

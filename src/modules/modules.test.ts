@@ -158,7 +158,7 @@ describe("the star atlas", () => {
     const m = mount(atlas.modules.circle, { target, props: { view: core.views.circle, send: () => {} } });
     flushSync();
     expect(target.querySelectorAll("[data-ring]")).toHaveLength(25);
-    expect(target.querySelectorAll("[data-head]")).toHaveLength(1);
+    expect(target.querySelectorAll("[data-head]")).toHaveLength(2);
     unmount(m);
     target.remove();
   });
@@ -237,17 +237,17 @@ describe("contract.test: every real module behaves", () => {
     done();
   });
 
-  it("a touch on the hub is the key dial, whatever's under it, and plays nothing", () => {
+  it("a touch on a key handle says which mode's handle it is, whatever's under it, and plays nothing", () => {
     const { target, sent, log, done } = mounted("circle", atlas.modules.circle);
-    expect(target.querySelector(".mode-line")).toBeNull();
-    target.querySelector("[data-head]")!.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 4, bubbles: true }));
-    expect(sent[0]).toMatchObject({ type: "touch", phase: "down", pointer: 4, head: true, ref: null });
+    target.querySelector("[data-head='minor']")!.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 4, bubbles: true }));
+    expect(sent[0]).toMatchObject({ type: "touch", phase: "down", pointer: 4, head: "minor", ref: null });
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 4 }));
+    target.querySelector("[data-head='major']")!.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 5, bubbles: true }));
+    expect(sent.at(-1)).toMatchObject({ type: "touch", phase: "down", pointer: 5, head: "major", ref: null });
     flushSync();
     expect(log).toEqual([]);
-    expect(target.querySelector(".mode-line")).toBeTruthy(); // the major/minor line shows on touch
-    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 4 }));
-    flushSync();
-    expect(target.querySelector(".mode-line")).toBeNull();
+    // The hub itself is no longer a handle: it only names the key.
+    expect(target.querySelector(".hub")!.hasAttribute("data-head")).toBe(false);
     done();
   });
 
@@ -477,9 +477,8 @@ describe("contract.test: every real module behaves", () => {
 
   it("the voices mark the leading tone of a raised V", () => {
     const { core, target, done } = mounted("ribbon", atlas.modules.ribbon);
-    core.send({ type: "touch", phase: "down", pointer: 7, ref: null, head: true, r: 212, theta: 0, time: 0 });
-    core.send({ type: "touch", phase: "move", pointer: 7, ref: null, r: 100, theta: 0, ring: "min", time: 0 }); // A minor
-    core.send({ type: "touch", phase: "up", pointer: 7, ref: null, r: 100, theta: 0, time: 0 });
+    core.send({ type: "touch", phase: "down", pointer: 7, ref: null, head: "minor", r: 47, theta: 0, time: 0 }); // a tap on the hub handle: A minor
+    core.send({ type: "touch", phase: "up", pointer: 7, ref: null, r: 47, theta: 0, time: 0 });
     core.send(touch("down", 1, "min", 1)); // Em, the natural v
     flushSync();
     expect(target.textContent).not.toContain("LT");

@@ -98,9 +98,8 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   // A minor, raised V
   await page.evaluate(() => {
     const { core } = window.__almagest;
-    core.send({ type: "touch", phase: "down", pointer: 77, ref: null, head: true, r: 212, theta: 0, time: 0 });
-    core.send({ type: "touch", phase: "move", pointer: 77, ref: null, r: 100, theta: 0, ring: "min", time: 0 });
-    core.send({ type: "touch", phase: "up", pointer: 77, ref: null, r: 100, theta: 0, time: 0 });
+    core.send({ type: "touch", phase: "down", pointer: 77, ref: null, head: "minor", r: 47, theta: 0, time: 0 });
+    core.send({ type: "touch", phase: "up", pointer: 77, ref: null, r: 47, theta: 0, time: 0 });
   });
   await tapChord("Em");
   await tapPad("Major");
@@ -113,7 +112,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   // Creep, in G: G, Bm made Major, C, C made Minor
   await page.evaluate(() => {
     const { core } = window.__almagest;
-    core.send({ type: "touch", phase: "down", pointer: 78, ref: null, head: true, r: 212, theta: 0, time: 0 });
+    core.send({ type: "touch", phase: "down", pointer: 78, ref: null, head: "major", r: 212, theta: 0, time: 0 });
     core.send({ type: "touch", phase: "move", pointer: 78, ref: null, r: 212, theta: 30, ring: "maj", time: 0 });
     core.send({ type: "touch", phase: "up", pointer: 78, ref: null, r: 212, theta: 30, time: 0 });
   });

@@ -7,8 +7,8 @@ import { canAlter, cellOf, chordOf, DOMINANT_7, hasAlteration, PLAIN, sameChord,
 import { placeShape, stepsPlayed } from "../theory/shapes";
 import { nextChords } from "../theory/transitions";
 import { voice, voicesOf, type Spread, type Voiced } from "../theory/voicing";
-import type { Intent, MidiDevice, MidiStatus, Ring, SpaceLevel } from "./contract";
-import { columnAt, DRAG_START, HOLD_MS, LONG_MS, modeAt, moved, radialHeading, readTouch, SWIPE_COMMIT, swipeTarget } from "./gestures";
+import type { Intent, MidiDevice, MidiStatus, Mode, Ring, SpaceLevel } from "./contract";
+import { columnAt, DRAG_START, HOLD_MS, LONG_MS, moved, radialHeading, readTouch, SWIPE_COMMIT, swipeTarget } from "./gestures";
 
 export type VoiceCommand =
   | { kind: "on"; voice: number; midi: number }
@@ -33,8 +33,8 @@ export interface Played {
 
 export interface State {
   key: Key;
-  /** The finger on the home head, and where it landed. Until it's really moved, the key stays. */
-  headDrag: { pointer: number; r: number; theta: number; live: boolean; fromHub: boolean } | null;
+  /** The finger on a key handle, where it landed, and that handle's mode. Until it's really moved, the key stays. */
+  headDrag: { pointer: number; r: number; theta: number; live: boolean; mode: Mode } | null;
   current: Played | null;
   /** The chords the ribbon shows, oldest first, ending with the current one. */
   history: Played[];
@@ -473,15 +473,14 @@ function release(state: State, pointer: number): Step {
 }
 
 /** Moves the key, silently. What's sounding carries on, and everything that names it follows the key. */
-function dragHead(state: State, pointer: number, r: number, theta: number, ring: Ring): Step {
+function dragHead(state: State, pointer: number, r: number, theta: number): Step {
   const drag = state.headDrag;
   if (!drag || drag.pointer !== pointer) return { state, commands: [], effects: [] };
   if (!drag.live && moved(drag.r, drag.theta, r, theta) < DRAG_START) return { state, commands: [], effects: [] };
-  // Deep in the middle (the hub and the diminished ring) is where a drag from the hub starts, and it
-  // means nothing yet: the key waits until the finger reaches a chord (the hub as the key dial).
-  if (drag.fromHub && ring === "dim") return drag.live ? { state, commands: [], effects: [] } : { state: { ...state, headDrag: { ...drag, live: true } }, commands: [], effects: [] };
+  // The handle follows the finger around by column, however far in or out the finger strays. Which
+  // handle it is decides the mode: the rim's is major, the hub's is minor.
   const col = columnAt(state.key.col, theta);
-  const mode = modeAt(ring);
+  const mode = drag.mode;
   const key = col === state.key.col && mode === state.key.mode ? state.key : { col, mode };
   return { state: { ...state, key, headDrag: drag.live ? drag : { ...drag, live: true } }, commands: [], effects: [] };
 }
@@ -496,14 +495,19 @@ export function reduce(state: State, intent: Internal): Step {
       if (g.kind === "headGrabbed") {
         // Touching the head plays nothing, and the head takes one finger at a time.
         if (state.headDrag) return none;
-        return { state: { ...state, headDrag: { pointer: g.pointer, r: g.r, theta: g.theta, live: false, fromHub: g.fromHub } }, commands: [], effects: [] };
+        return { state: { ...state, headDrag: { pointer: g.pointer, r: g.r, theta: g.theta, live: false, mode: g.mode } }, commands: [], effects: [] };
       }
       if (g.kind === "moved") {
-        if (state.headDrag?.pointer === g.pointer) return dragHead(state, g.pointer, g.r, g.theta, g.ring);
+        if (state.headDrag?.pointer === g.pointer) return dragHead(state, g.pointer, g.r, g.theta);
         return reachMove(state, g.pointer, g.r, g.theta, g.ref);
       }
-      // Letting go of the head is nothing to do with the chord, which rings or holds as it was.
-      if (state.headDrag?.pointer === g.pointer) return { state: { ...state, headDrag: null }, commands: [], effects: [] };
+      // Letting go of a handle is nothing to do with the chord, which rings or holds as it was. A tap on
+      // the other mode's handle, with no drag, changes the mode and keeps the lit region where it is.
+      if (state.headDrag?.pointer === g.pointer) {
+        const { live, mode } = state.headDrag;
+        const tapped = g.kind === "released" && !live && mode !== state.key.mode;
+        return { state: { ...state, key: tapped ? { ...state.key, mode } : state.key, headDrag: null }, commands: [], effects: [] };
+      }
       if (g.kind === "released") return release(state, g.pointer);
       if (!state.fingers.includes(g.pointer)) return none; // some other touch, such as a pad's
       return silence({ ...state, fingers: [] }); // a canceled touch can never leave a note stuck

@@ -105,8 +105,8 @@ export interface TendView {
     relation: string;
     /** The sounding chord's function in the key, for looks that draw its mark beside the word. */
     fn: Fn | null;
-    /** The key, for the readout at rest. */
-    key: { name: string; mode: Mode };
+    /** The key, for the readout at rest, with its seven chords from the tonic up. */
+    key: { name: string; mode: Mode; chords: string[] };
     /** Semitones the upper voices moved to reach this chord. Null on the first. */
     moved: number | null;
     /** False when the sound isn't running while the app is in view, so the play screen can say so. */
@@ -221,8 +221,11 @@ export interface Touch {
    * it stays on the last chord until the finger is well inside another, so a boundary can't flicker.
    */
   ref: ChordRef | null;
-  /** On "down": the finger landed on the home head, which outranks any chord under it. */
-  head?: boolean;
+  /**
+   * On "down": the finger landed on a key handle, which outranks any chord under it. The rim handle is
+   * "major" and the hub handle is "minor": the handle grabbed sets the mode, and turning it sets the key.
+   */
+  head?: Mode;
   /** Polar position from the circle's center, in the circle's own units. */
   r: number;
   theta: number;

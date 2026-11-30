@@ -95,7 +95,7 @@
       <span class="chord">{$view.key.name}</span>
       <span class="numeral mode">{$view.key.mode}</span>
     </div>
-    <div class="fn"><span class="word quiet">Seven chords in the key, nothing sounding.</span></div>
+    <div class="fn"><span class="word quiet">{$view.key.chords.join(" · ")}</span></div>
   {/if}
   {#if !$view.audioOk}
     <div class="audio" role="status">sound stopped · touch a chord to wake it</div>

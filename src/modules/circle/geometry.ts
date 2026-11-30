@@ -65,8 +65,9 @@ export function touches(send: Send, svg: () => SVGSVGElement | undefined) {
   return {
     down(e: PointerEvent) {
       const target = e.target as Element;
-      if (target.closest?.("[data-head]")) {
-        send({ type: "touch", phase: "down", pointer: e.pointerId, ref: null, head: true, ...polar(e), time: e.timeStamp });
+      const head = target.closest?.("[data-head]");
+      if (head) {
+        send({ type: "touch", phase: "down", pointer: e.pointerId, ref: null, head: head.getAttribute("data-head") === "minor" ? "minor" : "major", ...polar(e), time: e.timeStamp });
         return;
       }
       const ref = refOf(target);
