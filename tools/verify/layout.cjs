@@ -55,9 +55,9 @@ const broken = () => [...document.querySelectorAll(".stage button, .stage .cap, 
 
     // The Menu, with every engine: fits, and nothing wraps.
     await page.click('button:text-is("Menu")');
-    for (const engine of ["Multi-model", "Pad synth"]) {
-      await page.click(`.menu button:text-is("${engine}")`);
-      await page.waitForTimeout(engine === "Multi-model" ? 300 : 1500);
+    for (const engine of ["Wavetable", "Soft Saw"]) {
+      await page.click(`.sound[aria-label="${engine}"]`);
+      await page.waitForTimeout(engine === "Wavetable" ? 300 : 1500);
       const fit = await page.evaluate(() => {
         const m = document.querySelector("[data-slot=menu] .menu").getBoundingClientRect();
         const lowest = Math.max(...[...document.querySelectorAll("[data-slot=menu] .menu > *")].map((c) => c.getBoundingClientRect().bottom));
@@ -67,7 +67,7 @@ const broken = () => [...document.querySelectorAll(".stage button, .stage .cap, 
       check(`${lookName}, ${engine}: nothing in the Menu wraps`, (await page.evaluate(broken)).length === 0, (await page.evaluate(broken)).join(" | "));
       if (look === 0) await page.screenshot({ path: `${OUT}/layout_menu_${engine.replace(/\W+/g, "_")}.png` });
     }
-    await page.click('.menu button:text-is("Multi-model")');
+    await page.click('.sound[aria-label="Wavetable"]');
     await page.click('button:text-is("Done")');
 
 

@@ -133,6 +133,8 @@ export interface TendView {
   /** The sound settings, behind Menu: the synth controls sit behind a menu. */
   menu: {
     open: boolean;
+    /** Every sound on every engine, as one list in the order shown. */
+    sounds: { engine: string; model: number; name: string; on: boolean }[];
     engines: { id: string; label: string }[];
     engine: string;
     models: string[];
@@ -263,7 +265,9 @@ export type Intent =
   | { type: "ringChanged"; ms: number }
   | { type: "spaceChanged"; space: SpaceLevel }
   | { type: "engineChanged"; engine: string }
-  | { type: "modelChanged"; model: number };
+  | { type: "modelChanged"; model: number }
+  /** A sound picked from the one list: its engine and its place on that engine. */
+  | { type: "soundChosen"; engine: string; model: number };
 
 export type Send = (intent: Intent) => void;
 

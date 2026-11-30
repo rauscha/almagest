@@ -79,7 +79,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   // Every multi-model sound, then FM: does each make sound, and does any clip?
   const stats = [];
   const walk = async (label, settle = 120) => {
-    const names = await page.evaluate(() => window.__almagest.core.views.menu.get().models);
+    const names = await page.evaluate((e) => window.__almagest.core.views.menu.get().sounds.filter((s) => s.engine === e).map((s) => s.name), label);
     for (let i = 0; i < names.length; i++) {
       const [ax, ay] = await center(cell("Am"));
       await page.mouse.move(ax, ay); await page.mouse.down();
@@ -94,15 +94,15 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
       await page.waitForTimeout(160); // a chord struck within ~60 ms of a sound change peaks a little hot on Bank A
     }
   };
-  await page.click("button:text-is('Multi-model')"); // the pads are the default now
+  await page.click('.sound[aria-label="Wavetable"]'); // the pads are the default now
   await page.waitForFunction(() => window.__almagest.core.state.get().engine === "multi");
   await page.waitForTimeout(800);
   await walk("multi");
-  await page.click("button:text-is('Pad synth')");
+  await page.click('.sound[aria-label="Soft Saw"]');
   await page.waitForFunction(() => window.__almagest.core.state.get().engine === "pad");
   await page.waitForTimeout(800);
   await walk("pad", 700); // a pad's attack is slow, so let it arrive before measuring
-  await page.click("button:text-is('Recorded')");
+  await page.click('.sound[aria-label="Grand Piano"]');
   await page.waitForFunction(() => window.__almagest.core.state.get().engine === "recorded");
   await page.waitForTimeout(2500); // the recordings have to decode
   await walk("recorded", 700);
@@ -123,7 +123,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   await page.click("button:text-is('Menu')");
   const s = await page.evaluate(() => { const c = window.__almagest.core.state.get(); return { engine: c.engine, ringMs: c.ringMs }; });
   check("settings survive a reload", s.engine === "recorded" && s.ringMs === 3000, JSON.stringify(s));
-  await page.click("button:text-is('Multi-model')");
+  await page.click('.sound[aria-label="Wavetable"]');
   await page.click("button:text-is('1.5')");
 
   check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

@@ -626,6 +626,11 @@ export function reduce(state: State, intent: Internal): Step {
       const off = silence({ ...state, engine: intent.engine, current: null, history: [] });
       return { ...off, effects: [{ kind: "engine", engine: intent.engine, model }] };
     }
+    case "soundChosen": {
+      if (intent.engine === state.engine) return reduce(state, { type: "modelChanged", model: intent.model });
+      // Another engine's sound: remember it as that engine's, then change engine straight to it.
+      return reduce({ ...state, models: { ...state.models, [intent.engine]: intent.model } }, { type: "engineChanged", engine: intent.engine });
+    }
     case "modelChanged":
       return {
         state: { ...state, models: { ...state.models, [state.engine]: intent.model } },

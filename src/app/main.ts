@@ -14,7 +14,7 @@ import { get, set } from "idb-keyval";
 import App from "./App.svelte";
 import { createCore, type Sound } from "../core/core";
 import { MidiLink } from "../voices/midi";
-import { CATALOG, engineKnobs, engineLevel, engineModelIndex } from "../voices/catalog";
+import { CATALOG, engineKnobs, engineLevel, engineModelIndex, FROM_TWELVE } from "../voices/catalog";
 import { Space } from "../voices/space";
 import { makeEngine } from "../voices/engines";
 import { VoiceBank } from "../voices/bank";
@@ -34,10 +34,20 @@ function wear(skin: Skin) {
 type Saved = Pick<State, "key" | "preset" | "space" | "engine" | "models" | "ringMs" | "spread" | "slide" | "slideMs" | "colored" | "sevenInKey" | "midiOn" | "midiChannel">;
 // Bump this when a default or the sound list changes. Every change saves all settings, so an old
 // default would otherwise stay stored and the new one would never reach a phone that's been used.
-const SETTINGS = "almagest-settings-v1";
+const SETTINGS = "almagest-settings-v2";
+/** v1 had twelve sounds. Everything carries over, and a saved sound moves to its place in the shorter list. */
+const BEFORE = "almagest-settings-v1";
+function fromV1(old: Partial<Saved>): Partial<Saved> {
+  const models: Record<string, number> = {};
+  for (const [engine, position] of Object.entries(old.models ?? {})) models[engine] = FROM_TWELVE[engine]?.[position] ?? position;
+  return { ...old, models };
+}
 async function load(): Promise<Partial<Saved>> {
   try {
-    return (await get<Saved>(SETTINGS)) ?? {};
+    const now = await get<Saved>(SETTINGS);
+    if (now) return now;
+    const old = await get<Saved>(BEFORE);
+    return old ? fromV1(old) : {};
   } catch {
     return {}; // private windows can refuse storage, and the defaults are fine
   }

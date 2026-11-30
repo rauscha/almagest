@@ -177,7 +177,7 @@ describe("the star atlas", () => {
 });
 
 describe("contract.test: every real module behaves", () => {
-  const KNOWN = new Set(["touch", "padDown", "padUp", "menuToggled", "trailCleared", "presetChanged", "spaceChanged", "sustainToggled", "sevenInKeyToggled", "midiOutputPressed", "midiOffPressed", "midiChannelStepped", "ownSoundToggled", "spreadChanged", "slideToggled", "slideTimeChanged", "ringChanged", "engineChanged", "modelChanged"]);
+  const KNOWN = new Set(["touch", "padDown", "padUp", "menuToggled", "trailCleared", "presetChanged", "spaceChanged", "sustainToggled", "sevenInKeyToggled", "midiOutputPressed", "midiOffPressed", "midiChannelStepped", "ownSoundToggled", "spreadChanged", "slideToggled", "slideTimeChanged", "ringChanged", "engineChanged", "modelChanged", "soundChosen"]);
 
   for (const [slot, Module] of realModules) {
     it(`${slot} mounts, updates, and leaves nothing behind`, () => {
@@ -360,15 +360,18 @@ describe("contract.test: every real module behaves", () => {
     core.send({ type: "menuToggled" });
     flushSync();
     expect(button("Six-op FM")).toBeUndefined(); // too plucky for chord changes
-    click("Multi-model");
+    // One list of sounds, with no engines to choose between: every sound is one touch away.
+    for (const gone of ["Pad synth", "Multi-model", "Recorded"]) expect(button(gone)).toBeUndefined();
+    expect([...target.querySelectorAll(".sound")].map((b) => b.getAttribute("aria-label"))).toEqual(CATALOG.flatMap((e) => e.models));
+    click("6-Op FM");
     expect(core.state.get().engine).toBe("multi");
-    const multi = CATALOG.find((e) => e.id === "multi")!;
-    click(multi.models[3]); // every sound is one touch away
-    expect(core.state.get().models.multi).toBe(3);
-    expect(button(multi.models[3]).classList.contains("on")).toBe(true);
-    click("Pad synth");
+    expect(core.state.get().models.multi).toBe(CATALOG.find((e) => e.id === "multi")!.models.indexOf("6-Op FM · Bank C"));
+    expect(button("6-Op FM").classList.contains("on")).toBe(true);
     click("Slow Sweep");
+    expect(core.state.get().engine).toBe("pad");
     expect(core.state.get().models.pad).toBe(CATALOG.find((e) => e.id === "pad")!.models.indexOf("Slow Sweep"));
+    expect(button("6-Op FM").classList.contains("on")).toBe(false);
+    expect([...target.querySelectorAll(".sound.on")]).toHaveLength(1);
     click("Jazz");
     expect(core.state.get().preset).toBe("jazz");
     click("Classic");

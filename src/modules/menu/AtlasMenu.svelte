@@ -8,7 +8,7 @@
 
   const FIRST_ROW = 4; // the shapes that share a row with Off
   const ringLabel = (ms: number) => (ms === 0 ? "Off" : `${ms / 1000}`);
-  const SHORT: Record<string, string> = { "Classic Waveshapes + Filter": "Classic + Filter" };
+  const SHORT: Record<string, string> = { "6-Op FM · Bank C": "6-Op FM" };
   function slideAt(ms: number) {
     send({ type: "slideTimeChanged", ms });
     if (!$view.slide) send({ type: "slideToggled" });
@@ -18,15 +18,9 @@
 <div class="host">
   {#if $view.open}
     <div class="menu">
-      <div class="seg">
-        {#each $view.engines as e (e.id)}
-          <button class:on={e.id === $view.engine} onclick={() => send({ type: "engineChanged", engine: e.id })}>{e.label}</button>
-        {/each}
-      </div>
-
       <div class="sounds">
-        {#each $view.models as name, i (name)}
-          <button class="sound" class:on={i === $view.model} aria-label={name} onclick={() => send({ type: "modelChanged", model: i })}>{SHORT[name] ?? name}</button>
+        {#each $view.sounds as s (s.name)}
+          <button class="sound" class:on={s.on} aria-label={s.name} onclick={() => send({ type: "soundChosen", engine: s.engine, model: s.model })}>{SHORT[s.name] ?? s.name}</button>
         {/each}
       </div>
 

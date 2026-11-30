@@ -233,6 +233,24 @@ describe("settings", () => {
     core.send({ type: "engineChanged", engine: "fm" });
     expect(engines.at(-1)).toEqual(["fm", 2]);
   });
+  it("a sound picked from the one list changes engine straight to it, or only the sound on the same engine", () => {
+    const engines: [string, number][] = [];
+    const models: number[] = [];
+    const core = createCore({
+      catalog: [{ id: "pad", label: "P", models: ["a", "b"] }, { id: "multi", label: "M", models: ["x", "y", "z"] }],
+      sound: { apply: () => {}, useEngine: (e, m) => engines.push([e, m]), useModel: (m) => models.push(m) },
+    });
+    expect(core.views.menu.get().sounds.map((s) => s.name)).toEqual(["a", "b", "x", "y", "z"]);
+    core.send({ type: "soundChosen", engine: "multi", model: 2 });
+    expect(engines).toEqual([["multi", 2]]);
+    expect(models).toEqual([]);
+    core.send({ type: "soundChosen", engine: "multi", model: 1 });
+    expect(engines).toHaveLength(1);
+    expect(models).toEqual([1]);
+    expect(core.views.menu.get().sounds.filter((s) => s.on).map((s) => s.name)).toEqual(["y"]);
+    core.send({ type: "soundChosen", engine: "pad", model: 1 });
+    expect(core.state.get().models).toEqual({ multi: 1, pad: 1 });
+  });
   it("runs a press in well under the 2 ms budget", () => {
     const r = rig();
     const t0 = performance.now();

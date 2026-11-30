@@ -70,14 +70,14 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   check("let go, and the next chord is plain", (await name()) === "C", await name());
 
   // The menu
-  check("sound settings are hidden on the main screen", (await page.locator("button:text-is('Pad synth')").count()) === 0);
+  check("sound settings are hidden on the main screen", (await page.locator('.sound[aria-label="Soft Saw"]').count()) === 0);
   await page.click("button:text-is('Menu')");
   await page.screenshot({ path: `${OUT}/menu_open.png` });
-  await page.click("button:text-is('Multi-model')");
+  await page.click('.sound[aria-label="Wavetable"]');
   await page.waitForFunction(() => window.__almagest.core.state.get().engine === "multi");
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/menu_multi.png` });
-  await page.click("button:text-is('Pad synth')");
+  await page.click('.sound[aria-label="Soft Saw"]');
   await page.waitForFunction(() => window.__almagest.core.state.get().engine === "pad");
   await page.waitForTimeout(600);
   await page.click("button:text-is('Warm Sine')");
@@ -88,9 +88,9 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   await tapPad("sus4");
   check("and a pad", (await name()) === "Asus4", await name());
   await page.click("button:text-is('Done')");
-  check("Done closes it", (await page.locator("button:text-is('Pad synth')").count()) === 0);
+  check("Done closes it", (await page.locator('.sound[aria-label="Soft Saw"]').count()) === 0);
   await page.click("button:text-is('Menu')");
-  await page.click("button:text-is('Multi-model')");
+  await page.click('.sound[aria-label="Wavetable"]');
   await page.click("button:text-is('Done')");
   await page.waitForTimeout(500);
 

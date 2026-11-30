@@ -20,13 +20,20 @@ export interface SoundPreset {
   level?: number;
 }
 
-const MULTI_CODES = ["VAF", "WT", "FORM", "6OPC"];
+const MULTI_CODES = ["WT", "6OPC"];
 /**
  * Passed the survey, then dropped by ear. Wave Terrain and Waveshaper sounded too like Wavetable and were the
  * two least clear on chords. Virtual Analog overlapped Classic + Filter, and Bank A was the FM left over
- * once Bank C was the one kept. Five sounds fit three rows of the Menu.
+ * once Bank C was the one kept.
+ *
+ * Then the list was cut to seven, because several sounds felt like versions of each other and real
+ * sound design happens on whatever MIDI out is driving. Dark Saw sat too near Soft Saw, Long Sweep too
+ * near Slow Sweep, and Classic + Filter and Wide Saw too near the saw pads; Granular Formant went too.
  */
-export const DROPPED_BY_EAR = ["Reed Piano", "Thumb Bass", "Growl Bass", "Wave Terrain", "Waveshaper", "Virtual Analog", "6-Op FM · Bank A"];
+export const DROPPED_BY_EAR = [
+  "Reed Piano", "Thumb Bass", "Growl Bass", "Wave Terrain", "Waveshaper", "Virtual Analog", "6-Op FM · Bank A",
+  "Dark Saw", "Long Sweep", "Classic Waveshapes + Filter", "Wide Saw", "Granular Formant",
+];
 
 const MULTI_DEFAULTS: Knobs = { harmonics: 0.5, timbre: 0.5, morph: 0.5 };
 const plaits = (code: string) => {
@@ -35,11 +42,7 @@ const plaits = (code: string) => {
   return m;
 };
 
-export const MULTI: SoundPreset[] = [
-  ...MULTI_CODES.map((code) => ({ name: plaits(code).name, index: plaits(code).index, knobs: MULTI_DEFAULTS })),
-  // Two oscillators pulled apart until they beat: the stacked-saw sound of the M8's HyperSynth, more or less.
-  { name: "Wide Saw", index: plaits("VA").index, knobs: { harmonics: 0.52, timbre: 0, morph: 0.75 } },
-];
+export const MULTI: SoundPreset[] = MULTI_CODES.map((code) => ({ name: plaits(code).name, index: plaits(code).index, knobs: MULTI_DEFAULTS }));
 
 /**
  * Pads, on Parallax's own wavetable synth: a slow attack, a long release and a low-pass filter. The
@@ -53,14 +56,10 @@ const PAD_BASE: Knobs = {
 export const PAD_SHAPE = { sine: 0, tri: 1, saw: 2, pulse: 4 };
 export const PAD: SoundPreset[] = [
   { name: "Soft Saw", index: PAD_SHAPE.saw, knobs: { ...PAD_BASE, cutoff: 0.64, resonance: 0.08, attack: 0.35, release: 1.4 } },
-  { name: "Dark Saw", index: PAD_SHAPE.saw, knobs: { ...PAD_BASE, cutoff: 0.5, resonance: 0.18, attack: 0.55, sustain: 0.9, release: 1.8, gain: 0.33 } },
   // Not quite pure: a touch of asymmetry and a soft clip on the peaks, so it isn't too clean.
   { name: "Warm Sine", index: PAD_SHAPE.sine, knobs: { ...PAD_BASE, warp: 0.06, drive: 0.025, cutoff: 0.75, attack: 0.25, release: 1.3 } },
   // A filter that keeps moving, as Bank C's does: about 8 s to open and close.
   { name: "Slow Sweep", index: PAD_SHAPE.saw, knobs: { ...PAD_BASE, cutoff: 0.56, resonance: 0.3, attack: 0.4, release: 1.6, sweepRate: 0.12, sweepDepth: 0.13, gain: 0.42 } },
-  // A slower, darker one. A pulse failed the survey (54% of a chord's energy on its notes) and a triangle
-  // has too few overtones for the sweep to be heard, so it's a saw again.
-  { name: "Long Sweep", index: PAD_SHAPE.saw, knobs: { ...PAD_BASE, cutoff: 0.54, resonance: 0.15, attack: 0.5, sustain: 0.9, release: 1.8, sweepRate: 0.05, sweepDepth: 0.17, gain: 0.4 } },
 ];
 
 /** `index` is the place in INSTRUMENTS (src/voices/recorded.ts). */
@@ -71,11 +70,21 @@ export const RECORDED: SoundPreset[] = [
 
 const BY_ENGINE: Record<string, SoundPreset[]> = { multi: MULTI, pad: PAD, recorded: RECORDED };
 
+/** In the order the Menu lists the sounds, as one list: the recordings, the pads, then the two others. */
 export const CATALOG: EngineEntry[] = [
+  { id: "recorded", label: "Recorded", models: RECORDED.map((m) => m.name) },
   { id: "pad", label: "Pad synth", models: PAD.map((m) => m.name) },
   { id: "multi", label: "Multi-model", models: MULTI.map((m) => m.name) },
-  { id: "recorded", label: "Recorded", models: RECORDED.map((m) => m.name) },
 ];
+
+/**
+ * Where a sound saved under the longer list is now, by engine: its old position to its new one. A
+ * sound that went lands on the nearest one kept.
+ */
+export const FROM_TWELVE: Record<string, number[]> = {
+  pad: [0, 0, 1, 2, 2], // Soft Saw, Dark Saw, Warm Sine, Slow Sweep, Long Sweep
+  multi: [0, 0, 0, 1, 0], // Classic + Filter, Wavetable, Granular Formant, 6-Op FM, Wide Saw
+};
 
 /** The bus level for a sound: its engine's level, times its own trim if it has one. */
 export const engineLevel = (engine: string, position = 0) =>

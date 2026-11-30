@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { VoiceBank } from "./bank";
-import { CATALOG, DROPPED_BY_EAR, engineKnobs, engineLevel, engineModelIndex, MULTI, PAD, PAD_SHAPE, RECORDED } from "./catalog";
+import { CATALOG, DROPPED_BY_EAR, engineKnobs, engineLevel, engineModelIndex, FROM_TWELVE, MULTI, PAD, PAD_SHAPE, RECORDED } from "./catalog";
 import { existsSync } from "node:fs";
 import { INSTRUMENTS, nearestRoot, PIANO_ROOTS, rateFor } from "./recorded";
 import type { ISynthEngine } from "../../vendor/parallax/src/audio/types";
@@ -162,14 +162,22 @@ const MULTI_ENTRY = CATALOG.find((e) => e.id === "multi")!;
 
 describe("catalog", () => {
   it("offers the chord engines under the app's own labels", () => {
-    expect(CATALOG.map((e) => e.label)).toEqual(["Pad synth", "Multi-model", "Recorded"]); // Six-op FM went
+    expect(CATALOG.map((e) => e.label)).toEqual(["Recorded", "Pad synth", "Multi-model"]); // Six-op FM went
   });
-  it("the pads are there, and Wide Saw is the multi-model's detuned pair", () => {
-    expect(CATALOG.find((e) => e.id === "pad")!.models).toEqual(["Soft Saw", "Dark Saw", "Warm Sine", "Slow Sweep", "Long Sweep"]);
-    expect(MULTI_ENTRY.models).toContain("Wide Saw");
-    const wide = MULTI.find((m) => m.name === "Wide Saw")!;
-    expect(wide.index).toBe(8); // the engine's virtual-analog model
-    expect(wide.knobs.harmonics).toBeGreaterThan(0.5); // the detune, past the default
+  it("is seven sounds in one list: the recordings, three pads and two others", () => {
+    expect(CATALOG.flatMap((e) => e.models)).toEqual(["Grand Piano", "Orchestral Strings", "Soft Saw", "Warm Sine", "Slow Sweep", "Wavetable", "6-Op FM · Bank C"]);
+  });
+  it("a sound saved under the longer list lands on itself, or on the nearest one kept", () => {
+    const was = { pad: ["Soft Saw", "Dark Saw", "Warm Sine", "Slow Sweep", "Long Sweep"], multi: ["Classic Waveshapes + Filter", "Wavetable", "Granular Formant", "6-Op FM · Bank C", "Wide Saw"] };
+    for (const [engine, names] of Object.entries(was)) {
+      const now = CATALOG.find((e) => e.id === engine)!.models;
+      expect(FROM_TWELVE[engine]).toHaveLength(names.length);
+      names.forEach((name, i) => {
+        expect(FROM_TWELVE[engine][i], name).toBeLessThan(now.length);
+        if (now.includes(name)) expect(now[FROM_TWELVE[engine][i]], name).toBe(name);
+      });
+    }
+    expect(PAD[FROM_TWELVE.pad[4]].name).toBe("Slow Sweep"); // Long Sweep's nearest
   });
   it("every sound on an engine sets the same knobs, so none inherits another's", () => {
     for (const list of [MULTI, PAD]) {
@@ -187,11 +195,12 @@ describe("catalog", () => {
       expect(p.knobs.cutoff + p.knobs.sweepDepth, p.name).toBeLessThan(0.8);
       expect(p.knobs.cutoff - p.knobs.sweepDepth, p.name).toBeGreaterThan(0.35);
     }
-    expect(PAD.filter((p) => p.knobs.sweepDepth > 0).map((p) => p.name)).toEqual(["Slow Sweep", "Long Sweep"]);
+    expect(PAD.filter((p) => p.knobs.sweepDepth > 0).map((p) => p.name)).toEqual(["Slow Sweep"]);
   });
   it("maps its list to the engine's real indices", () => {
-    expect(engineModelIndex("multi", MULTI_ENTRY.models.indexOf("Wide Saw"))).toBe(8);
-    expect(engineModelIndex("pad", PAD.findIndex((p) => p.name === "Long Sweep"))).toBe(PAD_SHAPE.saw);
+    expect(engineModelIndex("multi", MULTI_ENTRY.models.indexOf("Wavetable"))).toBe(MULTI.find((m) => m.name === "Wavetable")!.index);
+    expect(engineModelIndex("pad", PAD.findIndex((p) => p.name === "Slow Sweep"))).toBe(PAD_SHAPE.saw);
+    expect(engineModelIndex("pad", PAD.findIndex((p) => p.name === "Warm Sine"))).toBe(PAD_SHAPE.sine);
   });
   it("offers exactly what the spectral survey passed, less what listening dropped", () => {
     const rows: { engine: string; name: string; tier: string }[] = JSON.parse(

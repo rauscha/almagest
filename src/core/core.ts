@@ -222,6 +222,7 @@ function views(state: ReadableAtom<State>, catalog: EngineEntry[]) {
     const entry = catalog.find((e) => e.id === s.engine) ?? catalog[0];
     return {
       open: s.menuOpen,
+      sounds: catalog.flatMap((e) => e.models.map((name, model) => ({ engine: e.id, model, name, on: e.id === entry?.id && model === (s.models[s.engine] ?? 0) }))),
       engines: catalog.map(({ id, label }) => ({ id, label })),
       engine: entry?.id ?? "",
       models: entry?.models ?? [],

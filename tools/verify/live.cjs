@@ -8,7 +8,7 @@ await p.goto(BASE + "?debug",{waitUntil:"networkidle"});await p.click("button.st
 const press=async(ch)=>{const el=await p.$(`[data-chord="${ch}"]`);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();};
 const peak=()=>p.evaluate(()=>{const a=window.__almagest.meter;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));return m});
 // Every spread and both engines, moving through a progression with slides: audible, unclipped, and the state agrees.
-for(const engine of ["Multi-model","Pad synth"]){await p.click(`button:text-is("${engine}")`);await p.waitForTimeout(2500);
+for(const engine of ["Wavetable","Soft Saw"]){await p.click(`.sound[aria-label="${engine}"]`);await p.waitForTimeout(2500);
  for(const spread of ["Close","Open","Wide"]){await p.click(`[data-stop="${spread.toLowerCase()}"]`);let top=0,low=9;
   for(const ch of ["C","Am","F","G","C"]){await press(ch);for(let i=0;i<5;i++){await p.waitForTimeout(30);const v=await peak();top=Math.max(top,v);if(i==4)low=Math.min(low,v)}await p.mouse.up();}
   await p.waitForTimeout(50);check(`${engine} ${spread}: sounds through the progression`,low>0.005,`quietest ${low.toFixed(3)}`);check(`${engine} ${spread}: doesn't clip`,top<0.98,`peak ${top.toFixed(3)}`);await p.waitForTimeout(1200);}

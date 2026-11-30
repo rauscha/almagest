@@ -178,7 +178,7 @@ Four fixed pairs under the left thumb: 7 and maj7, 9 and add9, sus2 and sus4, Ma
 A framed word in the chart's open corner (one rule, a three-star figure, the word Progressions), well clear of the circle, opens the list: each progression's name in italics with its numerals beneath, 44px rows. Loaded, the corner shows its numerals with the step to play next heavy and the steps behind it dim, its name, and one line of state: where to start, the key, off the path, or complete.
 
 ### Menu
-Engines and sounds in ruled frames, then Next chords, Shape (Off, ii–V–I, Circle, Axis, Andalusian, each button as wide as its name), Shape chords (Plain, or With 7ths and add9s), moving voices with slide times in one row, then space and ring sharing one line and the actions Clear trail and Done. A status line at the foot.
+Seven sounds as one list in a ruled frame (no engines to choose between), then Next chords, Shape (Off, ii–V–I, Circle, Axis, Andalusian, each button as wide as its name), Shape chords (Plain, or With 7ths and add9s), moving voices with slide times in one row, then space and ring sharing one line and the actions Clear trail and Done. A status line at the foot.
 
 ## Do's and Don'ts
 
