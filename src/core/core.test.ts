@@ -561,6 +561,32 @@ describe("the key handles", () => {
     r.core.send(head("move", 180));
     expect(key(r)).toEqual({ col: 6, mode: "major" });
   });
+  it("the handle follows the finger smoothly, and the key changes only once it's over the next column", () => {
+    const r = rig();
+    const at = () => r.core.views.circle.get().handle;
+    expect(at()).toBeNull();
+    grab(r, 3); // grabbed a little off its middle
+    expect(at()).toBeNull(); // a touch isn't a turn
+    r.core.send(head("move", 13)); // ten degrees round
+    expect(at()).toBe(10);
+    expect(key(r).col).toBe(0);
+    r.core.send(head("move", 21)); // 18: past the line, not yet past the stick
+    expect(at()).toBe(18);
+    expect(key(r).col).toBe(0);
+    r.core.send(head("move", 23)); // 20: over the next column
+    expect(at()).toBe(20);
+    expect(key(r).col).toBe(1);
+    r.core.send(head("up", 23));
+    expect(at()).toBeNull(); // let go, it settles on the key's column
+    expect(key(r).col).toBe(1);
+  });
+  it("a turn of more than half the circle keeps going the same way", () => {
+    const r = rig();
+    grab(r);
+    for (const theta of [60, 120, 180, -120, -60]) r.core.send(head("move", theta));
+    expect(r.core.views.circle.get().handle).toBe(300);
+    expect(key(r).col).toBe(10);
+  });
   it("how far in or out the finger strays doesn't change the mode", () => {
     const r = rig();
     grab(r);

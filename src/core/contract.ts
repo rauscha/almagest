@@ -61,6 +61,8 @@ export interface TendView {
     held: boolean;
     /** The home head is being dragged. */
     moving: boolean;
+    /** While a key handle is being turned: where it is, in degrees, between columns as well as on them. Null at rest. */
+    handle: number | null;
     /** Every chord the counts say might come next, likeliest first, while a chord sounds. */
     next: NextArrow[];
     /**

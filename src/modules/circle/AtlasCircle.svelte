@@ -164,6 +164,16 @@
     const chev = (s: number) => `M${xy(pol(mid + 2.6, s * c))}L${xy(pol(mid, s * (c + w)))}L${xy(pol(mid - 2.6, s * c))}`;
     return { mode, tab: sector(a, b, half, 0.86), chev: chev(-1) + chev(1), hit: sector(...hit) };
   }
+  /**
+   * The handles' angle. Under a finger they follow it; let go, they settle onto the key's column. Kept
+   * as a running angle (not 0 to 360), so settling from 350 to 0 goes the short way round.
+   */
+  let turned = 0;
+  const handleDeg = $derived.by(() => {
+    const to = $view.handle ?? homeDeg;
+    turned += ((((to - turned + 180) % 360) + 360) % 360) - 180;
+    return turned;
+  });
   const HANDLES = [
     handle("major", RING.maj.o, RING.maj.o + 10, 5.2, [194, 222, 11]),
     handle("minor", RING.dim.i + 1, HUB - 5, 17, [60, 30, 24]),
@@ -415,7 +425,7 @@
   </g>
 
   <!-- The key handles come after everything in the corners, so that in F and G a touch on one reaches it. -->
-  <g class="handles" transform={`rotate(${homeDeg})`}>
+  <g class="handles" class:held={$view.handle !== null} style:transform={`rotate(${handleDeg}deg)`}>
     {#each HANDLES as h (h.mode)}
       <g class="handle" class:on={$view.key.mode === h.mode}>
         <path class="handle-tab" d={h.tab} />
@@ -499,6 +509,10 @@
   .hub { fill: var(--hub); stroke: var(--rule-2); stroke-width: 1; pointer-events: all; }
   .tick { stroke: var(--rule-2); stroke-width: 1; pointer-events: none; }
   .tick.major { stroke: var(--faint); }
+  /* Let go, the handles settle onto the key's column; under a finger they keep up with it. */
+  .handles { transition: transform 140ms ease-out; }
+  .handles.held { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .handles { transition: none; } }
   /* A key handle. Solid is the mode in force; hollow is the other one, there to be grabbed. */
   .handle-tab { fill: var(--hub); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
   .handle-chev { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }

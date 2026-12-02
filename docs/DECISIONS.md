@@ -111,3 +111,9 @@ The browser smoke test clears a Major latch on sustained C, compares 9 and add9,
 - **Decided:** the sound list goes from twelve to seven, shown as one list with no engine tabs: Grand Piano, Orchestral Strings, Soft Saw, Warm Sine, Slow Sweep, Wavetable and 6-Op FM. Dark Saw, Long Sweep, Classic + Filter, Granular Formant and Wide Saw are gone. The three engines remain underneath; picking a sound changes engine when it has to.
 - **Why:** the list was broad and several sounds felt like versions of each other. Sound design proper happens on whatever MIDI out is driving, so the app only needs a few clearly different sounds to learn harmony with.
 - **Checked:** the dropped names are in `DROPPED_BY_EAR`, so the test against `tools/survey/results.json` still holds without a new survey. The settings key is v2: every v1 setting carries over, and a saved sound moves to its place in the shorter list or to the nearest one kept (Long Sweep to Slow Sweep), with a test over every old position. Unit tests, the type check, and `layout.cjs`, `drive_app.cjs` (seven sounds, all audible, none clipping), `alter.cjs` and `head.cjs` pass. Not yet played on a phone.
+
+## D18: The key handle slides with the finger
+
+- **Decided:** while a handle is being turned it follows the finger continuously, between columns as well as on them. The key, and with it the lit region, changes only once the handle is over the next column (4° past the dividing line, so it can't flicker there). Let go, the handles settle onto the key's column over 140 ms, or at once with reduced motion.
+- **Why:** asked for after playing D16, where the handle jumped a whole column at a time and so didn't feel held.
+- **Checked:** unit tests for the handle's angle mid-turn, the moment the key changes, and a turn of more than half the circle; `head.cjs` reads the handle's angle mid-turn and after release in a real browser. Not yet played on a phone.

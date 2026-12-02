@@ -195,6 +195,7 @@ function views(state: ReadableAtom<State>, catalog: EngineEntry[]) {
       sounding: !!(s.current && s.sounding),
       held: s.fingers.length > 0,
       moving: !!s.headDrag,
+      handle: s.headDrag?.live ? s.headDrag.at : null,
       next: arrowsOf(s),
       leads: leadsNamed(s),
       trail: s.history.map((h) => h.ref),

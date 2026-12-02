@@ -34,7 +34,12 @@ export interface Played {
 export interface State {
   key: Key;
   /** The finger on a key handle, where it landed, and that handle's mode. Until it's really moved, the key stays. */
-  headDrag: { pointer: number; r: number; theta: number; live: boolean; mode: Mode } | null;
+  /**
+   * `at` is where the handle is, in degrees: it follows the finger smoothly from where it was grabbed,
+   * while the key only changes once the handle has passed into the next column. `last` is the finger's
+   * angle at the previous move, so a turn of more than half the circle keeps its direction.
+   */
+  headDrag: { pointer: number; r: number; theta: number; live: boolean; mode: Mode; at: number; last: number } | null;
   current: Played | null;
   /** The chords the ribbon shows, oldest first, ending with the current one. */
   history: Played[];
@@ -477,12 +482,13 @@ function dragHead(state: State, pointer: number, r: number, theta: number): Step
   const drag = state.headDrag;
   if (!drag || drag.pointer !== pointer) return { state, commands: [], effects: [] };
   if (!drag.live && moved(drag.r, drag.theta, r, theta) < DRAG_START) return { state, commands: [], effects: [] };
-  // The handle follows the finger around by column, however far in or out the finger strays. Which
-  // handle it is decides the mode: the rim's is major, the hub's is minor.
-  const col = columnAt(state.key.col, theta);
+  // The handle follows the finger around, however far in or out the finger strays, and the key is the
+  // column the handle is over. Which handle it is decides the mode: the rim's is major, the hub's is minor.
+  const at = drag.at + (((theta - drag.last + 540) % 360 + 360) % 360) - 180;
+  const col = columnAt(state.key.col, at);
   const mode = drag.mode;
   const key = col === state.key.col && mode === state.key.mode ? state.key : { col, mode };
-  return { state: { ...state, key, headDrag: drag.live ? drag : { ...drag, live: true } }, commands: [], effects: [] };
+  return { state: { ...state, key, headDrag: { ...drag, live: true, at, last: theta } }, commands: [], effects: [] };
 }
 
 export function reduce(state: State, intent: Internal): Step {
@@ -495,7 +501,7 @@ export function reduce(state: State, intent: Internal): Step {
       if (g.kind === "headGrabbed") {
         // Touching the head plays nothing, and the head takes one finger at a time.
         if (state.headDrag) return none;
-        return { state: { ...state, headDrag: { pointer: g.pointer, r: g.r, theta: g.theta, live: false, mode: g.mode } }, commands: [], effects: [] };
+        return { state: { ...state, headDrag: { pointer: g.pointer, r: g.r, theta: g.theta, live: false, mode: g.mode, at: state.key.col * 30, last: g.theta } }, commands: [], effects: [] };
       }
       if (g.kind === "moved") {
         if (state.headDrag?.pointer === g.pointer) return dragHead(state, g.pointer, g.r, g.theta);

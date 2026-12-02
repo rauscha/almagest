@@ -45,7 +45,15 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   await dial(2, "maj");
   check("the rim handle turned two columns makes D major", JSON.stringify(await key()) === JSON.stringify({ col: 2, mode: "major" }), JSON.stringify(await key()));
   check("the hub names the new key", (await hubName()) === "D", await hubName());
-  check("and both handles followed it", await page.evaluate(() => /rotate\(60\)/.test(document.querySelector(".handle").parentElement.getAttribute("transform"))));
+  check("and both handles followed it", await page.evaluate(() => document.querySelector(".handles").style.transform === "rotate(60deg)"), await page.evaluate(() => document.querySelector(".handles").style.transform));
+
+  // Under the finger the handle slides, between columns as well as on them; the key waits for it to cross.
+  await page.mouse.move(...at(R.maj, 60)); await page.mouse.down();
+  await page.mouse.move(...at(R.maj, 66)); await page.mouse.move(...at(R.maj, 72));
+  check("mid-turn, the handle is where the finger is", await page.evaluate(() => document.querySelector(".handles").style.transform === "rotate(72deg)"), await page.evaluate(() => document.querySelector(".handles").style.transform));
+  check("and the key hasn't changed yet", (await col()) === 2);
+  await page.mouse.move(...at(R.maj, 60)); await page.mouse.up();
+  check("let go, it settles back on the key's column", await page.evaluate(() => document.querySelector(".handles").style.transform === "rotate(60deg)"));
 
   // A tap on the hub handle is the relative minor; the lit region stays.
   await tap("min");
