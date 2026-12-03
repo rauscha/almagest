@@ -43,6 +43,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   const offs = (m) => m.filter(([s]) => (s & 0xf0) === 0x80);
 
   await page.click("button:text-is('Menu')");
+  await page.click('[data-row="midi"]');
   check("offers to connect", (await midi()).device === "Connect", JSON.stringify(await midi()));
   await tap("Am");
   check("sends nothing before it's connected", (await sent()).length === 0);
@@ -68,15 +69,15 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   m = await sent();
   check("the ring ending lets every note go", offs(m).length === 5, JSON.stringify(m));
 
-  await page.click(".midi-channel");
-  check("the channel steps", (await midi()).channel === 2);
+  await page.click('[data-channel="2"]');
+  check("a touch picks the channel", (await midi()).channel === 2);
   await tap("C");
   m = await sent();
   check("notes go out on the new channel", ons(m).length === 5 && m.every(([s]) => (s & 0x0f) === 1), JSON.stringify(m));
   await page.waitForTimeout(1300);
   await sent();
 
-  await page.click(".midi-sound");
+  await page.click(".own-off");
   await page.waitForTimeout(2500); // the room's tail of the chord before has to die away first
   const b = await page.locator('[data-chord="F"]').boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -102,7 +103,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   await page.evaluate(() => window.__almagest.core.silence());
   check("leaving the app lets every note go", offs(await sent()).length === 5);
 
-  await page.click(".midi-sound");
+  await page.click(".own-off");
   await page.evaluate(() => { window.__port.state = "disconnected"; window.__access.onstatechange(); });
   await page.waitForFunction(() => !window.__almagest.core.views.menu.get().midi.on);
   const gone = await midi();

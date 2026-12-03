@@ -53,11 +53,11 @@ const broken = () => [...document.querySelectorAll(".stage button, .stage .cap, 
       await page.screenshot({ path: `${OUT}/layout_${look}_pads.png` });
     }
 
-    // The Menu, with every engine: fits, and nothing wraps.
+    // The Menu: its contents with each short setting open in turn, then its two pages. Each fits, and nothing wraps.
     await page.click('button:text-is("Menu")');
-    for (const engine of ["Wavetable", "Soft Saw"]) {
-      await page.click(`.sound[aria-label="${engine}"]`);
-      await page.waitForTimeout(engine === "Wavetable" ? 300 : 1500);
+    for (const engine of ["contents", "next", "glide", "space", "ring", "sound", "midi"]) {
+      if (engine !== "contents") await page.click(`[data-row="${engine}"]`);
+      await page.waitForTimeout(100);
       const fit = await page.evaluate(() => {
         const m = document.querySelector("[data-slot=menu] .menu").getBoundingClientRect();
         const lowest = Math.max(...[...document.querySelectorAll("[data-slot=menu] .menu > *")].map((c) => c.getBoundingClientRect().bottom));
@@ -65,9 +65,9 @@ const broken = () => [...document.querySelectorAll(".stage button, .stage .cap, 
       });
       check(`${lookName}, ${engine}: the Menu fits its slot`, fit >= 0, `${fit.toFixed(1)} px to spare`);
       check(`${lookName}, ${engine}: nothing in the Menu wraps`, (await page.evaluate(broken)).length === 0, (await page.evaluate(broken)).join(" | "));
-      if (look === 0) await page.screenshot({ path: `${OUT}/layout_menu_${engine.replace(/\W+/g, "_")}.png` });
+      if (look === 0) await page.screenshot({ path: `${OUT}/layout_menu_${engine}.png` });
+      if (engine === "sound" || engine === "midi") await page.click(".menu .head");
     }
-    await page.click('.sound[aria-label="Wavetable"]');
     await page.click('button:text-is("Done")');
 
 
@@ -88,6 +88,7 @@ const broken = () => [...document.querySelectorAll(".stage button, .stage .cap, 
 
   // Re-strike and slide times are one row now.
   await page.click('button:text-is("Menu")');
+  await page.click('[data-row="glide"]');
   await page.click('.menu button:text-is("Re-strike")');
   check("menu: Re-strike turns slide off", !(await page.evaluate(() => window.__almagest.core.views.menu.get().slide)));
   await page.click('.menu button:text-is("80")');

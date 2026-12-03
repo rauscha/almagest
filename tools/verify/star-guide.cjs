@@ -15,6 +15,15 @@ async function run() {
       await guide.tap();
       await page.locator(`.picker [data-shape="${id}"]`).tap();
     };
+    // Plain or with their 7ths is chosen in the list itself: a framed word, ruled twice when on.
+    await guide.tap();
+    const sevenths = page.getByRole("button", { name: "With 7ths and add9s", exact: true });
+    assert.equal(await sevenths.getAttribute("aria-pressed"), "true");
+    await sevenths.tap();
+    assert.equal(await sevenths.getAttribute("aria-pressed"), "false");
+    await sevenths.tap();
+    assert.equal(await sevenths.getAttribute("aria-pressed"), "true");
+    await page.keyboard.press("Escape");
     await trace("andalusian");
     await page.getByText("Start at ① · Am", { exact: true }).waitFor();
     for (const chord of ["Am", "G", "F", "E"]) {
@@ -40,6 +49,7 @@ async function run() {
     const modern = await odds.allTextContents();
     // The collection is a Menu setting; the chord keeps sounding while it's open.
     await page.getByRole("button", { name: "Menu", exact: true }).tap();
+    await page.locator('[data-slot=menu] [data-row="next"]').tap();
     await page.locator("[data-slot=menu]").getByRole("button", { name: "Jazz", exact: true }).tap();
     await page.locator("[data-slot=menu]").getByRole("button", { name: "Done", exact: true }).tap();
     await page.locator('.likely[data-preset="jazz"]').waitFor();

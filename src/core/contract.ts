@@ -83,6 +83,8 @@ export interface TendView {
      * it's drawn in. Null when none is loaded.
      */
     shapes: { id: string; label: string; name: string; numerals: string }[];
+    /** Progressions drawn with their usual 7ths and add9s, or plain. Chosen in the list on the chart. */
+    colored: boolean;
     loaded: {
       id: string;
       /** The last chords played are the whole progression: it's just been finished. */
@@ -154,13 +156,8 @@ export interface TendView {
     /** Next chords' source, here as well as on the main screen. */
     preset: string | null;
     presets: { id: string; name: string; short: string }[];
-    /** The library of progressions to draw on the circle, and the one loaded. */
     /** MIDI out: `device` is the word for its button, a device's name or what's in the way. */
     midi: { on: boolean; device: string; channel: number; ownSound: boolean };
-    shapes: { id: string; label: string; name: string }[];
-    shape: string | null;
-    /** Shapes drawn with their usual 7ths and add9s, or plain. */
-    colored: boolean;
   };
   alterations: {
     options: {
@@ -260,6 +257,7 @@ export type Intent =
   | { type: "midiOutputPressed" }
   | { type: "midiOffPressed" }
   | { type: "midiChannelStepped" }
+  | { type: "midiChannelChosen"; channel: number }
   | { type: "ownSoundToggled" }
   | { type: "spreadChanged"; spread: Spread }
   | { type: "slideToggled" }

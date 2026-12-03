@@ -224,6 +224,9 @@
   <!-- The progressions, in the chart's own lines, each with its numerals. A tap outside it, or Escape, closes it. -->
   <div class="picker" bind:this={picker} role="dialog" aria-label="Progressions">
     <div class="picker-head"><span class="picker-cap">PROGRESSIONS</span>
+      <!-- Drawn with their 7ths and add9s, or plain. The double rule means on, as on Auto 7ths. -->
+      <button class="picker-sevenths" class:engaged={$view.colored} aria-label="With 7ths and add9s" aria-pressed={$view.colored}
+        onclick={() => send({ type: "shapeColored", colored: !$view.colored })}>7ths</button>
       <button class="picker-close" aria-label="Close" onclick={() => (picking = false)}>×</button></div>
     <div class="picker-rows">
       {#each $view.shapes as shape (shape.id)}
@@ -469,6 +472,12 @@
   .picker-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 40px; }
   .picker-rows { min-height: 0; overflow-y: auto; }
   .picker-cap { font: 500 9px var(--font-caps); letter-spacing: 0.14em; color: var(--lamp); white-space: nowrap; }
+  .picker-sevenths {
+    all: unset; box-sizing: border-box; position: relative; height: 28px; padding: 0 10px; margin-left: auto;
+    font: 400 14px/26px var(--font-serif); color: var(--ink); border: 1px solid var(--rule-2);
+  }
+  .picker-sevenths::after { content: ""; position: absolute; inset: -7px -6px; }
+  .picker-sevenths.engaged { border-color: var(--ink); outline: 1px solid var(--ink); outline-offset: -4px; }
   .picker-close { all: unset; width: 44px; height: 40px; margin-right: -10px; text-align: center; font: 400 18px/40px var(--font-text); color: var(--ink-2); }
   .picker-row {
     all: unset; box-sizing: border-box; width: 100%; height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 4px;

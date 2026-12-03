@@ -551,6 +551,10 @@ export function reduce(state: State, intent: Internal): Step {
       return { state: { ...state, midiOn: false, ownSound: true }, commands: [], effects: [] };
     case "midiChannelStepped":
       return { state: { ...state, midiChannel: (state.midiChannel % 16) + 1 }, commands: [], effects: [] };
+    case "midiChannelChosen":
+      return intent.channel === state.midiChannel || !Number.isInteger(intent.channel) || intent.channel < 1 || intent.channel > 16
+        ? none
+        : { state: { ...state, midiChannel: intent.channel }, commands: [], effects: [] };
     case "ownSoundToggled":
       return { state: { ...state, ownSound: !state.ownSound }, commands: [], effects: [] };
     case "aboutChanged":

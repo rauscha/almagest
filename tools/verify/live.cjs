@@ -4,7 +4,7 @@ const fs=require("fs"),path=require("path"),os=require("os");
 let failed=0;const check=(n,ok,x="")=>{if(!ok)failed++;console.log(`${ok?"pass":"FAIL"}  ${n}${x?"  "+x:""}`)};
 (async()=>{const b=await chromium.launch({executablePath,args:["--no-sandbox","--autoplay-policy=no-user-gesture-required"]});
 const c=await b.newContext({viewport:{width:998,height:448}});const p=await c.newPage();const errs=[];p.on("pageerror",e=>errs.push(e.message));
-await p.goto(BASE + "?debug",{waitUntil:"networkidle"});await p.click("button.start");await p.waitForSelector("button.start",{state:"detached",timeout:20000});await p.click('button:text-is("Menu")');
+await p.goto(BASE + "?debug",{waitUntil:"networkidle"});await p.click("button.start");await p.waitForSelector("button.start",{state:"detached",timeout:20000});await p.click('button:text-is("Menu")');await p.click('[data-row="sound"]');
 const press=async(ch)=>{const el=await p.$(`[data-chord="${ch}"]`);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();};
 const peak=()=>p.evaluate(()=>{const a=window.__almagest.meter;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));return m});
 // Every spread and both engines, moving through a progression with slides: audible, unclipped, and the state agrees.
@@ -42,7 +42,7 @@ check("live: a second slide lands",Math.abs(last(seg("second"))-72)<0.3,last(seg
 check("live: a strike afterwards has no bend",Math.abs(last(seg("strike"))-48)<0.3,last(seg("strike")).toFixed(2));
 // Settings
 await p.click('[data-stop="wide"]');await p.click('button:text-is("300")').catch(()=>{});await p.click('button:text-is("Re-strike")');await p.waitForTimeout(300);
-await p.reload({waitUntil:"networkidle"});await p.click("button.start");await p.waitForSelector("button.start",{state:"detached",timeout:20000});await p.click('button:text-is("Menu")');await p.waitForTimeout(100);
+await p.reload({waitUntil:"networkidle"});await p.click("button.start");await p.waitForSelector("button.start",{state:"detached",timeout:20000});await p.click('button:text-is("Menu")');await p.click('[data-row="sound"]');await p.waitForTimeout(100);
 const s=await p.evaluate(()=>{const b=[...document.querySelectorAll("button.on")].map(x=>x.textContent);b.push(document.querySelector("[data-spread-now]").dataset.spreadNow);return b});
 check("voicing and slide survive a reload",s.includes("wide")&&s.includes("Re-strike"),s.join(", "));
 check("no page errors",errs.length===0,errs.join("|"));await b.close();console.log(failed?failed+" failed":"all passed")})().catch(e=>{console.error(e);process.exit(1)});

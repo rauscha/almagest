@@ -177,7 +177,7 @@ describe("the star atlas", () => {
 });
 
 describe("contract.test: every real module behaves", () => {
-  const KNOWN = new Set(["touch", "padDown", "padUp", "menuToggled", "trailCleared", "presetChanged", "spaceChanged", "sustainToggled", "sevenInKeyToggled", "midiOutputPressed", "midiOffPressed", "midiChannelStepped", "ownSoundToggled", "spreadChanged", "slideToggled", "slideTimeChanged", "ringChanged", "engineChanged", "modelChanged", "soundChosen"]);
+  const KNOWN = new Set(["touch", "padDown", "padUp", "menuToggled", "trailCleared", "presetChanged", "spaceChanged", "sustainToggled", "sevenInKeyToggled", "midiOutputPressed", "midiOffPressed", "midiChannelStepped", "midiChannelChosen", "shapeChosen", "shapeColored", "ownSoundToggled", "spreadChanged", "slideToggled", "slideTimeChanged", "ringChanged", "engineChanged", "modelChanged", "soundChosen"]);
 
   for (const [slot, Module] of realModules) {
     it(`${slot} mounts, updates, and leaves nothing behind`, () => {
@@ -354,14 +354,23 @@ describe("contract.test: every real module behaves", () => {
     done();
   });
 
-  it("the menu shows nothing until it's opened, then every setting, with Next chords and Clear trail", () => {
+  it("the menu shows nothing until it's opened, then a line per setting; short ones open in place, Sound and MIDI out turn the page", () => {
     const { core, target, button, click, done } = mounted("menu", atlas.modules.menu);
+    const row = (id: string) => target.querySelector<HTMLButtonElement>(`[data-row="${id}"]`)!;
+    const open = (id: string) => { row(id).click(); flushSync(); };
     expect(target.querySelectorAll("button")).toHaveLength(0);
     core.send({ type: "menuToggled" });
     flushSync();
+    // The contents: each setting with its value, and no choices showing yet.
+    expect([...target.querySelectorAll(".row")].map((r) => r.textContent?.replace(/\s+/g, " ").trim())).toEqual(
+      ["Sound Soft Saw", "Next chords Modern pop", "Glide 80 ms", "Space Room", "Ring 1 s", "MIDI out Off"]);
+    expect(target.querySelectorAll(".seg")).toHaveLength(0);
+    // Progressions live on the chart now, with their plain-or-7ths choice.
+    for (const gone of ["Circle", "Plain", "With 7ths and add9s", "Pad synth", "Multi-model", "Recorded"]) expect(button(gone)).toBeUndefined();
+
+    // Sound: a page of its own, one list, every sound one touch away. Its heading is the way back.
+    open("sound");
     expect(button("Six-op FM")).toBeUndefined(); // too plucky for chord changes
-    // One list of sounds, with no engines to choose between: every sound is one touch away.
-    for (const gone of ["Pad synth", "Multi-model", "Recorded"]) expect(button(gone)).toBeUndefined();
     expect([...target.querySelectorAll(".sound")].map((b) => b.getAttribute("aria-label"))).toEqual(CATALOG.flatMap((e) => e.models));
     click("6-Op FM");
     expect(core.state.get().engine).toBe("multi");
@@ -370,37 +379,49 @@ describe("contract.test: every real module behaves", () => {
     click("Slow Sweep");
     expect(core.state.get().engine).toBe("pad");
     expect(core.state.get().models.pad).toBe(CATALOG.find((e) => e.id === "pad")!.models.indexOf("Slow Sweep"));
-    expect(button("6-Op FM").classList.contains("on")).toBe(false);
     expect([...target.querySelectorAll(".sound.on")]).toHaveLength(1);
+    target.querySelector<HTMLButtonElement>(".head")!.click();
+    flushSync();
+    expect(row("sound").textContent).toContain("Slow Sweep");
+
+    // A short setting opens under its own line, one at a time, and its line shows the choice once closed.
+    open("next");
     click("Jazz");
     expect(core.state.get().preset).toBe("jazz");
     click("Classic");
     expect(core.state.get().preset).toBe("classic");
-    const offs = [...target.querySelectorAll("button")].filter((b) => b.textContent === "Off");
-    expect(offs).toHaveLength(5); // next chords', the shape's, space's, ring's, then MIDI's
-    offs[0].click();
-    flushSync();
+    click("Off");
     expect(core.state.get().preset).toBeNull();
-    click("Circle"); // a progression to draw on the circle
-    expect(core.state.get().loaded).toBe("circle");
-    offs[1].click();
-    flushSync();
-    expect(core.state.get().loaded).toBeNull();
-    click("Plain"); // a loaded shape's chords plain, or with their 7ths and add9s
-    expect(core.state.get().colored).toBe(false);
-    click("With 7ths and add9s");
-    expect(core.state.get().colored).toBe(true);
+    open("space");
+    expect(target.querySelectorAll(".seg")).toHaveLength(1);
+    expect(row("next").textContent).toContain("Off");
     click("Hall");
     expect(core.state.get().space).toBe("hall");
-    offs[3].click();
-    flushSync();
+    open("ring");
+    click("Off");
     expect(core.state.get().ringMs).toBe(0);
+    open("glide");
     click("150");
     expect(core.state.get().slideMs).toBe(150);
     click("Re-strike");
     expect(core.state.get().slide).toBe(false);
     click("80"); // a slide time is also the way back to sliding: one row
     expect(core.state.get().slide).toBe(true);
+    open("glide"); // a second touch closes it
+    expect(target.querySelectorAll(".seg")).toHaveLength(0);
+    expect(row("glide").textContent).toContain("80 ms");
+
+    // MIDI out: a page, with all sixteen channels to touch.
+    open("midi");
+    expect(target.querySelectorAll("[data-channel]")).toHaveLength(16);
+    target.querySelector<HTMLButtonElement>('[data-channel="10"]')!.click();
+    flushSync();
+    expect(core.state.get().midiChannel).toBe(10);
+    expect(target.querySelector('[data-channel="10"]')!.classList.contains("on")).toBe(true);
+    expect(button("On").disabled).toBe(true); // nothing to quiet until MIDI is on
+    target.querySelector<HTMLButtonElement>(".head")!.click();
+    flushSync();
+
     expect(button("Previous look")).toBeUndefined(); // the atlas is the look now
     core.send(touch("down", 1, "maj", 0));
     core.send(touch("up", 1));
@@ -410,6 +431,14 @@ describe("contract.test: every real module behaves", () => {
     core.setAbout("Installed, fullscreen");
     flushSync();
     expect(target.textContent).toContain("Installed, fullscreen");
+    // Closed from a page, it opens on the contents again.
+    open("sound");
+    core.send({ type: "menuToggled" });
+    flushSync();
+    expect(target.querySelectorAll("button")).toHaveLength(0);
+    core.send({ type: "menuToggled" });
+    flushSync();
+    expect(target.querySelectorAll(".row")).toHaveLength(6);
     click("Done");
     expect(core.state.get().menuOpen).toBe(false);
     expect(target.querySelectorAll("button")).toHaveLength(0);

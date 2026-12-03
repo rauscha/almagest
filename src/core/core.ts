@@ -202,6 +202,7 @@ function views(state: ReadableAtom<State>, catalog: EngineEntry[]) {
       shape: shapeOf(s),
       // Each with its numerals as they fall in this key's mode, for the list on the chart.
       shapes: SHAPE_LIST.map((sh) => ({ ...sh, numerals: placeShape(sh.id, s.key)?.steps.map((st) => st.numeral).join(" – ") ?? "" })),
+      colored: s.colored,
       loaded: loadedOf(s),
     };
   });
@@ -238,9 +239,6 @@ function views(state: ReadableAtom<State>, catalog: EngineEntry[]) {
       about: s.about,
       preset: s.preset,
       presets: PRESET_LIST,
-      shapes: SHAPE_LIST,
-      shape: s.loaded,
-      colored: s.colored,
       midi: { on: s.midiOn && !!s.midiOutput, device: midiDeviceLabel(s), channel: s.midiChannel, ownSound: s.ownSound },
     };
   });

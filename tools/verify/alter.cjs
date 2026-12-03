@@ -73,6 +73,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   check("sound settings are hidden on the main screen", (await page.locator('.sound[aria-label="Soft Saw"]').count()) === 0);
   await page.click("button:text-is('Menu')");
   await page.screenshot({ path: `${OUT}/menu_open.png` });
+  await page.click('[data-row="sound"]'); // Sound is a page of its own
   await page.click('.sound[aria-label="Wavetable"]');
   await page.waitForFunction(() => window.__almagest.core.state.get().engine === "multi");
   await page.waitForTimeout(600);
@@ -87,11 +88,13 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   check("a chord can be played with the menu open", (await level()) > 0.002 && (await name()) === "Am", await name());
   await tapPad("sus4");
   check("and a pad", (await name()) === "Asus4", await name());
+  await page.click(".menu .head"); // back to the contents, where Done is
   await page.click("button:text-is('Done')");
-  check("Done closes it", (await page.locator('.sound[aria-label="Soft Saw"]').count()) === 0);
+  check("Done closes it", (await page.locator("[data-slot=menu] .menu").count()) === 0);
   await page.click("button:text-is('Menu')");
+  await page.click('[data-row="sound"]');
   await page.click('.sound[aria-label="Wavetable"]');
-  await page.click("button:text-is('Done')");
+  await page.click("button:text-is('Menu')"); // the Menu button closes it from any page
   await page.waitForTimeout(500);
 
   await clearLatch();

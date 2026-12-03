@@ -1847,6 +1847,12 @@ describe("MIDI out", () => {
     expect(r.menu().device).toBe("Synth");
     for (let i = 0; i < 16; i++) r.core.send({ type: "midiChannelStepped" });
     expect(r.menu().channel).toBe(1);
+    // Or straight to a channel, as the Menu's grid of sixteen does. One outside 1 to 16 is ignored.
+    r.core.send({ type: "midiChannelChosen", channel: 10 });
+    expect(r.menu().channel).toBe(10);
+    r.core.send({ type: "midiChannelChosen", channel: 17 });
+    expect(r.menu().channel).toBe(10);
+    r.core.send({ type: "midiChannelChosen", channel: 1 });
     expect(r.uses.at(-1)).toEqual(["a", 1]);
   });
 
@@ -2004,12 +2010,11 @@ describe("a progression loaded from the library", () => {
   const Dm: ChordRef = { ring: "min", col: 11 };
   const play = (r: ReturnType<typeof rig>, ...refs: ChordRef[]) => refs.forEach((ref) => (r.press(ref), r.lift()));
 
-  it("is offered in the Menu, and drawn where it falls in the key", () => {
+  it("is offered in the chart's list, and drawn where it falls in the key", () => {
     const r = rig();
-    expect(r.core.views.menu.get().shapes.map((s) => s.label)).toEqual(["ii–V–I", "Circle", "Axis", "Andalusian", "Doo-wop", "Canon", "Blues", "Ragtime", "Rock"]);
+    expect(r.core.views.circle.get().shapes.map((s) => s.label)).toEqual(["ii–V–I", "Circle", "Axis", "Andalusian", "Doo-wop", "Canon", "Blues", "Ragtime", "Rock"]);
     expect(r.core.views.circle.get().loaded).toBeNull();
     r.core.send({ type: "shapeChosen", shape: "circle" });
-    expect(r.core.views.menu.get().shape).toBe("circle");
     // With its 7ths, as it's usually played: each step names the pad and the chord it makes.
     expect(r.core.views.circle.get().loaded).toEqual({
       id: "circle",
@@ -2026,10 +2031,10 @@ describe("a progression loaded from the library", () => {
       ],
       played: 0,
     });
-    // Plain, from the Menu: triads, and the setting is one that's saved.
-    expect(r.core.views.menu.get().colored).toBe(true);
+    // Plain, from the list on the chart: triads, and the setting is one that's saved.
+    expect(r.core.views.circle.get().colored).toBe(true);
     r.core.send({ type: "shapeColored", colored: false });
-    expect(r.core.views.menu.get().colored).toBe(false);
+    expect(r.core.views.circle.get().colored).toBe(false);
     expect(r.core.views.circle.get().loaded?.numerals).toBe("vi–ii–V–I");
     expect(r.core.views.circle.get().loaded?.steps.map((s) => s.name)).toEqual(["Am", "Dm", "G", "C"]);
   });
@@ -2186,6 +2191,5 @@ describe("a progression loaded from the library", () => {
     r.core.send({ type: "shapeChosen", shape: "axis" });
     r.core.send({ type: "shapeChosen", shape: null });
     expect(r.core.views.circle.get().loaded).toBeNull();
-    expect(r.core.views.menu.get().shape).toBeNull();
   });
 });

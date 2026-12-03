@@ -16,7 +16,7 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   const rows = () => page.locator("[data-rank]:not(circle)").count();
   const at = async (name) => { const b = await page.locator(`[data-chord="${name}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const tap = async (name) => { await page.mouse.move(...await at(name)); await page.mouse.down(); await page.mouse.up(); };
-  const menu = async (label) => { await page.click('button:text-is("Menu")'); await page.click(`.menu button:text-is("${label}")`); await page.click('button:text-is("Done")'); };
+  const menu = async (label) => { await page.click('button:text-is("Menu")'); await page.click('[data-row="next"]'); await page.click(`.menu button:text-is("${label}")`); await page.click('button:text-is("Done")'); };
 
   await tap("G");
   check("a tap shows V's three next chords at once", (await stars()) === 3, `${await stars()}`);

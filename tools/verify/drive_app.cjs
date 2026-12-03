@@ -43,6 +43,8 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   const cell = (name) => `[data-chord="${name}"]`;
 
   await page.click("button:text-is('Menu')"); // left open: it doesn't cover the circle
+  await page.click('[data-row="sound"]'); // on its Sound page
+  const ring = (ms) => page.evaluate((ms) => window.__almagest.core.send({ type: "ringChanged", ms }), ms);
   const quiet = await level(300);
   check("silent before any press", quiet.peak < 0.001, JSON.stringify(quiet));
 
@@ -87,9 +89,9 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
       const v = await level(350);
       await page.mouse.up();
       stats.push({ engine: label, name: names[i], ...v });
-      await page.click("button:text-is('Off') >> nth=3");
+      await ring(0);
       await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.up();
-      await page.click("button:text-is('1.5')");
+      await ring(1500);
       await page.click(`.sound[aria-label="${names[(i + 1) % names.length]}"]`);
       await page.waitForTimeout(160); // a chord struck within ~60 ms of a sound change peaks a little hot on Bank A
     }
@@ -115,7 +117,9 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   fs.writeFileSync(path.join(path.dirname(OUT), "levels.json"), JSON.stringify(stats, null, 1));
 
   // Settings survive a reload
-  await page.click("button:text-is('3')");
+  await page.click(".menu .head");
+  await page.click('[data-row="ring"]');
+  await page.click(".menu button:text-is('3')");
   await page.waitForTimeout(150);
   await page.reload({ waitUntil: "networkidle" });
   await page.click("button.start");
@@ -123,8 +127,10 @@ const check = (name, ok, extra = "") => { if (!ok) failed++; console.log(`${ok ?
   await page.click("button:text-is('Menu')");
   const s = await page.evaluate(() => { const c = window.__almagest.core.state.get(); return { engine: c.engine, ringMs: c.ringMs }; });
   check("settings survive a reload", s.engine === "recorded" && s.ringMs === 3000, JSON.stringify(s));
+  await page.click('[data-row="ring"]');
+  await page.click(".menu button:text-is('1.5')");
+  await page.click('[data-row="sound"]');
   await page.click('.sound[aria-label="Wavetable"]');
-  await page.click("button:text-is('1.5')");
 
   check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   await browser.close();
