@@ -39,7 +39,7 @@ Guidance for Claude Code and other coding agents working in this repository. Peo
 - Never call the Fullscreen API when installed. It brings back an exit prompt on every wake. `src/app/install.ts` holds the rule.
 - Playwright's `page.evaluate` counts as a user gesture, so it can hide a silent first press. `tools/verify/install.cjs` has the page measure that itself.
 - Vite hot-reloads the open page when source changes, which interrupts anyone playing the dev server.
-- Sound settings are behind the Menu, so a browser script has to open it first. Chords and pads stay playable with it open.
+- Settings are behind the Menu, so a browser script has to open it first, then the setting's line: `[data-row="sound"]` (also `next`, `glide`, `space`, `ring`, `midi`). Sound and MIDI out are pages, left by `.menu .head`; Done is only on the contents. Chords and pads stay playable with it open.
 - Scripts find a chord by `[data-chord="<plain name>"]`, which stays put while a held pad relabels the cell; a pad by `.pad:has(:is(.label, .ring):text-is("7"))`; a voicing stop by `[data-stop="wide"]`; a sound by `.sound[aria-label="<full name>"]`, since labels can be shortened on screen.
 - Next-chord numbers come from `src/theory/corpus.json`. Re-run `tools/corpus/transitions.py` (with `python3 -I`, corpora downloaded outside the repo) rather than editing the JSON by hand.
 
