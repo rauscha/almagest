@@ -88,7 +88,7 @@
 
   // The names at the right sit beside their rows, but two voices a semitone apart are closer than a line
   // of type, so a crowded group spreads evenly around where its notes are.
-  const NAME_GAP = 9;
+  const NAME_GAP = 12;
   const names = $derived.by(() => {
     const sorted = [...$view.sounding].sort((a, b) => b.midi - a.midi);
     const groups: { notes: typeof sorted; top: number }[] = [];

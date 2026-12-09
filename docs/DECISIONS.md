@@ -129,3 +129,9 @@ The browser smoke test clears a Major latch on sustained C, compares 9 and add9,
 - **Decided:** each chord has one point where its trail lines end: where its smallest star sits, just left of the numeral. A larger star covers that point, and while the chord sounds, its ring cuts the line off at the ring's edge.
 - **Why:** a line used to aim at the middle of the cell while its chord sounded and at the star otherwise, and the star's middle moved with its size. So the lines shifted on every press and release, which was reported from play.
 - **Checked:** in a real browser, the lines' ends were read with a chord held and after release: the same points, and the clipped end lies on the same straight line. `layout.cjs` and `drive_app.cjs` pass. Not yet played on a phone.
+
+## D21: Crowded note names sit a full line apart
+
+- **Decided:** when voices are too close for their names to sit beside their own rows, the names spread 12 units apart, up from 9.
+- **Why:** at 9, two names a tone apart touched (B3 over A3 in an open Asus2, B3 with its 9 under C4 in a close Am9).
+- **Checked:** a browser script played six chords with five pads in each voicing and measured the space between every pair of names; the tightest pair's boxes overlapped by 2.7 px before and meet without overlapping now. `layout.cjs` and `drive_app.cjs` pass. Not yet played on a phone.
