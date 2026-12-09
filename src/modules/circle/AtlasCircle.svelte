@@ -67,14 +67,30 @@
     const played = $view.loaded?.played;
     return played === undefined ? all : played === 0 ? [] : all.slice(-played);
   });
-  function vertex(r: ChordRef): [number, number] | null {
+  // A chord's end of a trail line is one fixed point, where its smallest star sits, whatever is drawn there:
+  // a larger star covers it, and the sounding chord's ring cuts the line off at its edge. So a line never
+  // shifts when a chord is pressed or let go.
+  const RING_R = { maj: 23.5, min: 21, dim: 16 };
+  type Vertex = { p: [number, number]; ring: { c: [number, number]; r: number } | null };
+  function vertex(r: ChordRef): Vertex | null {
     const c = chordAt(r);
     if (!c) return null;
-    if ($view.sounding && same($view.current, r)) return at(r);
-    const p = pOf.get(keyOf(r));
-    return starPoint(c, p !== undefined ? starR(p) : TRAIL_STAR);
+    const [x, y] = at(r);
+    const ringed = $view.sounding && same($view.current, r);
+    return { p: starPoint(c, TRAIL_STAR), ring: ringed ? { c: [x, y + 1.5], r: RING_R[r.ring] + 4 } : null };
   }
-  const constellation = $derived(trail.map(vertex).filter((p): p is [number, number] => p !== null));
+  /** The end of a line toward `to`, moved out to the ring's edge if this vertex wears one. */
+  function clipped(v: Vertex, to: [number, number]): [number, number] {
+    if (!v.ring) return v.p;
+    const [px, py] = v.p, dx = to[0] - px, dy = to[1] - py;
+    const fx = px - v.ring.c[0], fy = py - v.ring.c[1];
+    const a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), k = fx * fx + fy * fy - v.ring.r ** 2;
+    const disc = b * b - 4 * a * k;
+    if (a === 0 || disc < 0) return v.p;
+    const t = Math.min(1, Math.max(0, (-b + Math.sqrt(disc)) / (2 * a)));
+    return [px + dx * t, py + dy * t];
+  }
+  const constellation = $derived(trail.map(vertex).filter((v): v is Vertex => v !== null));
   /**
    * The trail fades as it ages: the newest line in chalk, each older one fainter by
    * the same ratio, so it goes ghostly fast. One width throughout: thinning older lines read as smaller
@@ -86,7 +102,7 @@
       const age = rest.length - 1 - i; // 0 newest
       // Under a loaded progression the steps played stay quieter than the lit move to come.
       const under = $view.loaded ? 0.4 : 1;
-      return { a: constellation[i], b, age, opacity: Math.max(0.06, under * FADE ** age) };
+      return { a: clipped(constellation[i], b.p), b: clipped(b, constellation[i].p), age, opacity: Math.max(0.06, under * FADE ** age) };
     }),
   );
 
@@ -352,7 +368,7 @@
   <!-- The sounding chord wears a ring: engaged. -->
   {#if $view.current && $view.sounding}
     {@const [x, y] = at($view.current)}
-    {@const big = $view.current.ring === "dim" ? 16 : $view.current.ring === "min" ? 21 : 23.5}
+    {@const big = RING_R[$view.current.ring]}
     <circle class="ring-outer" cx={x} cy={y + 1.5} r={big + 4} />
     <circle class="ring" cx={x} cy={y + 1.5} r={big} />
   {/if}
