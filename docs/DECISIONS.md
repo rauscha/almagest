@@ -126,9 +126,9 @@ The browser smoke test clears a Major latch on sustained C, compares 9 and add9,
 
 ## D20: A trail line ends at one fixed point per chord
 
-- **Decided:** each chord has one point where its trail lines end: where its smallest star sits, just left of the numeral. A larger star covers that point, and while the chord sounds, its ring cuts the line off at the ring's edge.
-- **Why:** a line used to aim at the middle of the cell while its chord sounded and at the star otherwise, and the star's middle moved with its size. So the lines shifted on every press and release, which was reported from play.
-- **Checked:** in a real browser, the lines' ends were read with a chord held and after release: the same points, and the clipped end lies on the same straight line. `layout.cjs` and `drive_app.cjs` pass. Not yet played on a phone.
+- **Decided:** a chord's star has the same middle whatever its size, 10 units left of the numeral, and its trail lines end exactly there. While the chord sounds, its ring stands in for the star and cuts the line off at the ring's edge.
+- **Why:** a line used to aim at the middle of the cell while its chord sounded and at the star otherwise, and the star's middle moved with its size, so the lines shifted on every press and release. That was reported from play. A first fix ended the lines at a fixed point inside the star but off its middle, which read as a displaced line and was reported the same day.
+- **Checked:** in a real browser, after five chords, every line end was measured against the stars: each sits on a star's middle. The ends were also read with a chord held and after release: same direction, clipped at the ring. `layout.cjs`, `drive_app.cjs` and `star-guide.cjs` pass. Not yet played on a phone.
 
 ## D21: Crowded note names sit a full line apart
 

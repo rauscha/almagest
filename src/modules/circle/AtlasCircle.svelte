@@ -51,12 +51,16 @@
   const pOf = $derived(new Map(stars.map((n) => [keyOf(n.ref), n.p])));
   const homeDeg = $derived($view.key.col * 30);
 
-  /** Where a chord's star sits: left of its numeral (or name, outside the key), at the numeral's height. */
-  function starPoint(c: CircleChord, radius: number): [number, number] {
+  /**
+   * Where a chord's star sits: left of its numeral (or name, outside the key), at the numeral's height. The
+   * middle is the same for a star of any size, so a trail line meets every star at its middle and never shifts.
+   */
+  const STAR_OFF = 10;
+  function starPoint(c: CircleChord): [number, number] {
     const [x, y] = at(c.ref);
     const w = c.inKey ? numWidth(c) : nameWidth(c);
     const s = SIZE[c.ref.ring];
-    return [x - w / 2 - 5 - radius, c.inKey ? y + s.numY - s.num * 0.33 : y];
+    return [x - w / 2 - STAR_OFF, c.inKey ? y + s.numY - s.num * 0.33 : y];
   }
 
   // The trail, oldest first, each chord once in a row. Its points are the stars (or the ring, now).
@@ -67,8 +71,8 @@
     const played = $view.loaded?.played;
     return played === undefined ? all : played === 0 ? [] : all.slice(-played);
   });
-  // A chord's end of a trail line is one fixed point, where its smallest star sits, whatever is drawn there:
-  // a larger star covers it, and the sounding chord's ring cuts the line off at its edge. So a line never
+  // A chord's end of a trail line is the middle of its star, whatever size the star is. While the chord
+  // sounds its ring stands in for the star and cuts the line off at the ring's edge, so a line never
   // shifts when a chord is pressed or let go.
   const RING_R = { maj: 23.5, min: 21, dim: 16 };
   type Vertex = { p: [number, number]; ring: { c: [number, number]; r: number } | null };
@@ -77,7 +81,7 @@
     if (!c) return null;
     const [x, y] = at(r);
     const ringed = $view.sounding && same($view.current, r);
-    return { p: starPoint(c, TRAIL_STAR), ring: ringed ? { c: [x, y + 1.5], r: RING_R[r.ring] + 4 } : null };
+    return { p: starPoint(c), ring: ringed ? { c: [x, y + 1.5], r: RING_R[r.ring] + 4 } : null };
   }
   /** The end of a line toward `to`, moved out to the ring's edge if this vertex wears one. */
   function clipped(v: Vertex, to: [number, number]): [number, number] {
@@ -310,7 +314,7 @@
     {@const onTrail = trail.some((t) => same(t, c.ref))}
     {#if !($view.sounding && same($view.current, c.ref)) && (p !== undefined || onTrail)}
       {@const radius = p !== undefined ? starR(p) : TRAIL_STAR}
-      {@const [x, y] = starPoint(c, radius)}
+      {@const [x, y] = starPoint(c)}
       <circle class="star" class:next={p !== undefined} data-rank={rank !== undefined && rank < 3 ? rank + 1 : null}
         data-p={p ?? null} cx={x} cy={y} r={radius} style={p !== undefined ? `fill: ${starFill(p)}` : undefined} />
     {/if}
